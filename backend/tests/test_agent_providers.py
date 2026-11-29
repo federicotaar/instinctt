@@ -637,3 +637,88 @@ def test_stream_no_retry_after_partial_output(monkeypatch):
     with _pt.raises(Exception):
         list(stream)
     assert len(calls) == 1
+
+
+# --- Ollama Cloud (API diretta ollama.com): trasporto finto -------------------
+
+def _mock_post(monkeypatch, handler):
+    monkeypatch.setattr(httpx, "post", lambda url, **kw: httpx.Client(
+        transport=_mock_transport(handler)).post(url, **kw))
+
+
+def test_ollama_cloud_strips_cloud_suffix_and_sends_bearer(monkeypatch):
+    seen = {}
+
+    def handler(request):
+        seen["url"] = str(request.url)
+        seen["auth"] = request.headers.get("authorization")
+        seen["model"] = json.loads(request.content)["model"]
+        return httpx.Response(200, json={"message": {"role": "assistant", "content": "ok"}})
+
+    _mock_post(monkeypatch, handler)
+    p = _ollama({"model": "gpt-oss:120b-cloud"}, base_url="https://ollama.com", api_key="k-123")
+    assert p.chat([{"role": "user", "content": "x"}]).text == "ok"
+    assert seen["url"] == "https://ollama.com/api/chat"
+    assert seen["auth"] == "Bearer k-123"
+    assert seen["model"] == "gpt-oss:120b"  # il suffisso vale solo via demone locale
+
+
+def test_ollama_local_keeps_cloud_suffix(monkeypatch):
+    seen = {}
+
+    def handler(request):
+        seen["model"] = json.loads(request.content)["model"]
+        return httpx.Response(200, json={"message": {"content": "ok"}})
+
+    _mock_post(monkeypatch, handler)
+    _ollama({"model": "gpt-oss:120b-cloud"}).chat([{"role": "user", "content": "x"}])
+    assert seen["model"] == "gpt-oss:120b-cloud"
+
+
+def test_ollama_cloud_404_lists_available_models(monkeypatch):
+    def handler(request):
+        if request.url.path == "/api/tags":
+            return httpx.Response(200, json={"models": [{"name": "gpt-oss:120b"}, {"name": "glm-5.3"}]})
+        return httpx.Response(404, json={"error": "model 'nope' not found"})
+
+    _mock_post(monkeypatch, handler)
+    monkeypatch.setattr(httpx, "get", lambda url, **kw: httpx.Client(
+        transport=_mock_transport(handler)).get(url, **kw))
+    p = _ollama({"model": "nope"}, base_url="https://ollama.com", api_key="k")
+    with pytest.raises(ModelNotFound) as ei:
+        p.chat([{"role": "user", "content": "x"}])
+    assert "gpt-oss:120b" in str(ei.value) and "glm-5.3" in str(ei.value)
+
+
+def test_ollama_cloud_401_names_the_key_without_leaking_it(monkeypatch):
+    _mock_post(monkeypatch, lambda r: httpx.Response(401, json={"error": "unauthorized"}))
+    p = _ollama({"model": "m"}, base_url="https://ollama.com", api_key="segreto-999")
+    with pytest.raises(AuthenticationError) as ei:
+        p.chat([{"role": "user", "content": "x"}])
+    assert "OLLAMA_API_KEY" in str(ei.value) and "segreto-999" not in str(ei.value)
+
+
+def test_ollama_non_json_body_is_a_provider_error(monkeypatch):
+    _mock_post(monkeypatch, lambda r: httpx.Response(200, text="<html>gateway</html>"))
+    with pytest.raises(ProviderError):
+        _ollama({"model": "m"}, base_url="https://ollama.com", api_key="k").chat(
+            [{"role": "user", "content": "x"}])
+
+
+def test_fallback_reports_why_the_chosen_provider_was_skipped(tmp_path):
+    cfg = _write_config(tmp_path, GOOD_YAML)
+    reg = ProviderRegistry.from_file(cfg, env={})  # ollama_cloud: disabilitato e senza chiave
+    from app.providers.base import AllProvidersFailed
+    class Boom(OllamaProvider):
+        def chat(self, *a, **k):
+            raise ProviderUnavailable(self.name, "irraggiungibile")
+    reg_types = dict(__import__("app.providers.registry", fromlist=["PROVIDER_TYPES"]).PROVIDER_TYPES)
+    import app.providers.registry as R
+    R.PROVIDER_TYPES["ollama"] = Boom
+    try:
+        with pytest.raises(AllProvidersFailed) as ei:
+            reg.chat_with_fallback("ollama_cloud", [{"role": "user", "content": "x"}])
+    finally:
+        R.PROVIDER_TYPES.update(reg_types)
+    msg = str(ei.value)
+    assert "ollama_cloud" in msg and "chiave mancante" in msg

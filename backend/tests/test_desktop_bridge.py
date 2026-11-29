@@ -134,3 +134,78 @@ def test_env_allowlist_seed(tmp_path):
                               "ALLOWED_WHATSAPP_NUMBERS": "+39 340 0000000"})
     assert bridge._allowed["telegram"] == {"42", "43"}
     assert "393400000000" in bridge._allowed["whatsapp"]
+
+
+def test_whatsapp_lid_stranger_creates_pairing_and_self_chat_replies(tmp_path, monkeypatch):
+    """Regressione: uno sconosciuto (anche con chat @lid) deve comparire tra
+    le richieste di pairing; la self-chat del proprietario riceve risposta."""
+    import types
+    from app.services import whatsapp as wa
+
+    bridge = make_bridge(tmp_path, [ProviderResponse(text="ciao Fred")])
+    wa.set_agent_bridge(bridge)
+    sent = []
+    monkeypatch.setattr(
+        wa, "_bridge",
+        lambda settings, method, path, **kw: sent.append((path, kw.get("json"))) or {"id": "out1"})
+    link = types.SimpleNamespace(replied_ids="[]", processed_ids="[]",
+                                 jid="393331112222:12@s.whatsapp.net",
+                                 pushname="Fred", user_id=1)
+    try:
+        # Identita' del proprietario dal JID del collegamento (con suffisso dispositivo).
+        bridge.on_identity("whatsapp", link.jid, "Fred")
+        # Sconosciuto con numero risolto, chat @lid.
+        wa.handle_event(None, None, link, {
+            "id": "A1", "text": "ciao", "from": "393473334444",
+            "reply_to": "55501234@lid"})
+        # Sconosciuto con LID non risolto: sender = LID, ma compare lo stesso.
+        wa.handle_event(None, None, link, {
+            "id": "A2", "text": "ehi", "from": "55509999", "reply_to": "55509999@lid"})
+        time.sleep(0.3)
+        assert sent == []  # mai risposta a uno sconosciuto
+        senders = {p["sender"] for p in bridge.pending()}
+        assert senders == {"393473334444", "55509999"}
+        # Self-chat dal telefono del proprietario: risposta nella self-chat.
+        wa.handle_event(None, None, link, {
+            "id": "A3", "text": "ciao", "from": "393331112222", "reply_to": "",
+            "self_chat": True, "from_me": True})
+        for _ in range(60):
+            if sent:
+                break
+            time.sleep(0.05)
+        assert sent and sent[0][0] == "/send"
+        assert sent[0][1]["to"] == "393331112222"
+        assert sent[0][1]["text"] == "ciao Fred"
+    finally:
+        wa.set_agent_bridge(None)
+
+
+class _BoomRegistry:
+    def chat_with_fallback(self, *a, **k):
+        raise ValueError("risposta strana")
+
+
+def _wait(replies, n=1):
+    for _ in range(80):
+        if len(replies) >= n:
+            return
+        time.sleep(0.05)
+
+
+def test_unexpected_error_is_reported_not_silent(tmp_path):
+    bridge = make_bridge(tmp_path, [])
+    bridge._hub._registry = _BoomRegistry()
+    bridge.on_identity("telegram", "111", "federico")
+    replies, reply = collect()
+    bridge.dispatch("telegram", "111", "federico", "ciao", reply)
+    _wait(replies)
+    assert replies and replies[0].startswith("Errore interno (ValueError)")
+
+
+def test_empty_model_answer_gets_a_visible_message(tmp_path):
+    bridge = make_bridge(tmp_path, [ProviderResponse(text="")])
+    bridge.on_identity("telegram", "111", "federico")
+    replies, reply = collect()
+    bridge.dispatch("telegram", "111", "federico", "ciao", reply)
+    _wait(replies)
+    assert replies and "testo vuoto" in replies[0]

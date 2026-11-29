@@ -213,3 +213,45 @@ def test_hub_confirmation_flow_works_on_whatsapp(tmp_path):
     while len(replies) < 2 and time.time() < deadline:
         time.sleep(0.02)
     assert replies[-1] == "fatto"
+
+
+# --- JID, self-chat dal telefono, risposte nella chat di origine ---------------
+
+def test_normalize_number_accepts_jid_without_device_digits():
+    from app.channels.whatsapp import normalize_number
+    assert normalize_number("393331112222:12@s.whatsapp.net") == "393331112222"
+    assert normalize_number("99887766@lid") == "99887766"
+    assert normalize_number("+39 333 111 2222") == "393331112222"
+
+
+def test_bridge_client_keeps_self_chat_from_phone():
+    # La self-chat scritta dal telefono del proprietario ha from_me=true:
+    # e' input, non eco. Un from_me senza self_chat resta scartato.
+    def fake_get(path):
+        return {"boot": "b1", "events": [
+            {"seq": 1, "from": "393331112222", "text": "ciao io", "from_me": True,
+             "self_chat": True},
+            {"seq": 2, "from": "393331112222", "text": "eco", "from_me": True},
+        ]}
+
+    client = _BridgeClient("x", "tok", get=fake_get, sleep=lambda _: client.stop())
+    got = []
+    client._poll_loop(lambda sender, text: got.append((sender, text)))
+    assert got == [("393331112222", "ciao io")]
+
+
+def test_bridge_client_replies_in_origin_chat_for_lid():
+    posts = []
+
+    def fake_get(path):
+        return {"boot": "b1", "events": [
+            {"seq": 1, "from": "393473334444", "text": "ciao", "from_me": False,
+             "reply_to": "55501234@lid"},
+        ]}
+
+    client = _BridgeClient("x", "tok", get=fake_get,
+                           post=lambda path, payload: posts.append((path, payload)),
+                           sleep=lambda _: client.stop())
+    client._poll_loop(lambda sender, text: None)
+    client.send_message("393473334444", "risposta")
+    assert posts == [("/send", {"text": "risposta", "to": "55501234@lid"})]
