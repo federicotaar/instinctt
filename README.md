@@ -152,6 +152,14 @@ fallback rule-based), Telegram e WhatsApp sono
 validati solo con test simulati e nessun connettore Google è mai stato provato
 con un account reale.
 
+## Installazione con un comando (Linux e macOS)
+
+```bash
+curl -fsSL https://raw.githubusercontent.com/federicotaar/instinctt/main/scripts/install.sh | sh
+```
+
+Installa Instinctt da sorgente nella tua home (`~/.local/share/instinctt`, nessun `sudo`, nessuna release GitHub): scarica il codice, crea l'ambiente Python e costruisce la dashboard. Servono `curl`, Python 3.12+ con `venv` e Node.js 18+ con `npm`. Poi `instinctt open` avvia il servizio in background e apre la dashboard nel browser su `localhost`; `instinctt enable` lo fa partire al login. Rilancia lo stesso comando per aggiornare. Provato in un Ubuntu 24.04 pulito; **non provato su macOS, Windows o su un PC reale**.
+
 ## Avvio rapido (Docker Compose)
 
 ```bash
@@ -202,10 +210,8 @@ Il flusso è verificato in CI a ogni commit: build del pacchetto, avvio
 reale dell'app, registrazione locale, salvataggio e richiamo con citazione,
 persistenza dopo riavvio.
 
-La [release v0.1.0](https://github.com/federicotaar/instinctt/releases/tag/v0.1.0)
-pubblicata è precedente a queste modifiche e richiede ancora il backend
-Docker (istruzioni in [`docs/DESKTOP.md`](docs/DESKTOP.md)); gli artefatti
-aggiornati arrivano con la prossima release.
+Non ci sono release GitHub pubblicate: per installare Instinctt usa il comando
+in [Installazione con un comando](#installazione-con-un-comando-linux-e-macos).
 
 ## CLI
 

@@ -175,6 +175,8 @@ def _dashboard_dir() -> Path | None:
     meipass = getattr(sys, "_MEIPASS", None)
     if meipass:
         cands.append(Path(meipass) / "frontend_dist")
+    # Installazione da sorgente (scripts/install.sh): frontend/dist accanto a backend/.
+    cands.append(Path(__file__).resolve().parent.parent.parent / "frontend" / "dist")
     for c in cands:
         if (c / "index.html").is_file():
             return c
