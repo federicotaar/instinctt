@@ -8,7 +8,7 @@
 
 ![status](https://img.shields.io/badge/status-beta%20aperta-orange)
 ![cost](https://img.shields.io/badge/costo-0%E2%82%AC%20tutto%20locale-brightgreen)
-[![CI](https://github.com/federicotaar/study-buddy/actions/workflows/ci.yml/badge.svg)](https://github.com/federicotaar/study-buddy/actions/workflows/ci.yml)
+[![CI](https://github.com/federicotaar/instinctt/actions/workflows/ci.yml/badge.svg)](https://github.com/federicotaar/instinctt/actions/workflows/ci.yml)
 
 </div>
 
@@ -202,7 +202,7 @@ Il flusso è verificato in CI a ogni commit: build del pacchetto, avvio
 reale dell'app, registrazione locale, salvataggio e richiamo con citazione,
 persistenza dopo riavvio.
 
-La [release v0.1.0](https://github.com/federicotaar/study-buddy/releases/tag/v0.1.0)
+La [release v0.1.0](https://github.com/federicotaar/instinctt/releases/tag/v0.1.0)
 pubblicata è precedente a queste modifiche e richiede ancora il backend
 Docker (istruzioni in [`docs/DESKTOP.md`](docs/DESKTOP.md)); gli artefatti
 aggiornati arrivano con la prossima release.

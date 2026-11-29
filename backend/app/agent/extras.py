@@ -27,7 +27,7 @@ from .safety import resolve_in_workspace
 _RUN: Callable[..., tuple[int, str, str]] | None = None        # solo test
 _HTTP: Callable[[str, dict], tuple[int, Any]] | None = None     # solo test (GET json)
 _WHICH: Callable[[str], str | None] | None = None               # solo test
-UA = "Instinctt/3 (assistente locale; github.com/federicotaar/study-buddy)"
+UA = "Instinctt/3 (assistente locale; github.com/federicotaar/instinctt)"
 MAX_OUT = 4000
 
 
