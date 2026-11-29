@@ -23,7 +23,9 @@ providers:
   - name: ollama_cloud
     type: ollama
     base_url: https://ollama.com
-    model: gpt-oss:120b-cloud
+    # API diretta: nome SENZA suffisso "-cloud" (il suffisso vale solo via
+    # demone locale). Il catalogo cloud cambia: /api/tags elenca i nomi validi.
+    model: gpt-oss:120b
     api_key_env: OLLAMA_API_KEY
     enabled: false
 
