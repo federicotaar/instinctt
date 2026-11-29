@@ -236,11 +236,13 @@ def handle_event(db: Session, settings: Settings, link: WhatsAppLink,
         if not sender:
             return
         resp = {}
+        # Si risponde nella chat da cui e' arrivato il messaggio (anche @lid).
+        target = (event.get("reply_to") or "").strip() or sender
         _agent_bridge.dispatch(
             "whatsapp", sender, "", text,
             lambda t: resp.update(
                 _bridge(settings, "POST", "/send",
-                        json={"text": t[:4000], "to": sender})))
+                        json={"text": t[:4000], "to": target})))
     else:
         user = db.get(User, link.user_id)
         if user is None:
