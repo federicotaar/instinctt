@@ -140,6 +140,7 @@ def test_whatsapp_lid_stranger_creates_pairing_and_self_chat_replies(tmp_path, m
     """Regressione: uno sconosciuto (anche con chat @lid) deve comparire tra
     le richieste di pairing; la self-chat del proprietario riceve risposta."""
     import types
+
     from app.services import whatsapp as wa
 
     bridge = make_bridge(tmp_path, [ProviderResponse(text="ciao Fred")])
