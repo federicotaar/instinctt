@@ -193,6 +193,13 @@ class ProviderRegistry:
         a meta' risposta l'errore risale, niente testo rimescolato."""
         order = self.fallback_order(active)
         attempts: list[tuple[str, str]] = []
+        # Il provider scelto dall'utente e' saltato in silenzio se disabilitato
+        # o senza chiave: dichiara il motivo, altrimenti l'errore parla solo
+        # dei provider di riserva e non di quello che l'utente ha configurato.
+        if active in self._specs:
+            ok, why = self.usable(active)
+            if not ok:
+                attempts.append((active, why))
         for name in order:
             try:
                 result = self.get(name).chat(messages, tools=tools, stream=stream)

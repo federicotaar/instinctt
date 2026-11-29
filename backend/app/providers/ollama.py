@@ -48,6 +48,20 @@ class OllamaProvider(LLMProvider):
     def _headers(self) -> dict[str, str]:
         return {"Authorization": f"Bearer {self._api_key}"} if self._api_key else {}
 
+    def _is_cloud(self) -> bool:
+        from urllib.parse import urlparse
+        host = (urlparse(self.base_url or "").hostname or "").lower()
+        return host == "ollama.com" or host.endswith(".ollama.com")
+
+    def _effective_model(self) -> str:
+        """Il suffisso "-cloud" esiste solo per il demone locale (che inoltra
+        al cloud): l'API diretta di ollama.com vuole il nome senza suffisso
+        (es. "gpt-oss:120b"). Con il suffisso risponde "modello non trovato"."""
+        m = self.model or ""
+        if self._is_cloud() and m.endswith("-cloud"):
+            return m[: -len("-cloud")]
+        return m
+
     def _url(self, path: str) -> str:
         base = self.base_url or DEFAULT_LOCAL_BASE
         return f"{base}{path}"
@@ -67,9 +81,17 @@ class OllamaProvider(LLMProvider):
         detail = detail[:200]
         # La chiave non fa mai parte del messaggio: solo stato e dettaglio provider.
         if resp.status_code in (401, 403):
-            raise AuthenticationError(self.name, "chiave API rifiutata dal provider")
+            hint = " (controlla OLLAMA_API_KEY)" if self._is_cloud() else ""
+            raise AuthenticationError(self.name, "chiave API rifiutata dal provider" + hint)
         if resp.status_code == 404:
-            raise ModelNotFound(self.name, detail or f"modello '{self.model}' non trovato")
+            msg = detail or f"modello '{self._effective_model()}' non trovato"
+            if self._is_cloud():
+                # Il catalogo cloud cambia: mostra i nomi validi invece di
+                # lasciare l'utente a indovinare.
+                names = self.list_models()[:8]
+                if names:
+                    msg += " - modelli disponibili: " + ", ".join(names)
+            raise ModelNotFound(self.name, msg)
         if resp.status_code == 429:
             raise RateLimitError(self.name, detail or "rate limit raggiunto")
         if resp.status_code >= 500:
@@ -107,7 +129,7 @@ class OllamaProvider(LLMProvider):
     def _payload(self, messages: list[Message], tools: list[ToolSpec] | None,
                  stream: bool) -> dict[str, Any]:
         payload: dict[str, Any] = {
-            "model": self.model,
+            "model": self._effective_model(),
             "messages": translate_tool_messages(messages, arguments_as_json=False),
             "stream": bool(stream),
         }
@@ -128,7 +150,10 @@ class OllamaProvider(LLMProvider):
                               json=self._payload(messages, tools, False),
                               timeout=self.timeout)
             self._raise_for_status(resp)
-            data = resp.json()
+            try:
+                data = resp.json()
+            except ValueError as exc:
+                raise ProviderError(self.name, "risposta non valida dal provider (JSON atteso)") from exc
         except ProviderError as exc:
             # Modelli senza tool-calling nativo (ollama risponde 400
             # "does not support tools"): UNA sola ritirata senza tools, poi
