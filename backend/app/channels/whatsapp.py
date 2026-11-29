@@ -24,8 +24,12 @@ from .base import Channel, ChannelMessage
 
 
 def normalize_number(raw: str) -> str:
-    """Numeri come stringa di sole cifre (niente +, spazi o trattini):
-    il bridge manda il JID user part, che e' gia' in questa forma."""
+    """Numeri come stringa di sole cifre (niente +, spazi o trattini).
+    Accetta anche un JID ("39333...:12@s.whatsapp.net"): conta solo la parte
+    utente, senza suffisso dispositivo (le cifre del dispositivo non fanno
+    parte del numero)."""
+    if "@" in raw:
+        raw = raw.split("@", 1)[0].split(":", 1)[0]
     return "".join(ch for ch in raw if ch.isdigit())
 
 
@@ -109,6 +113,9 @@ class _BridgeClient:
         self._stop = threading.Event()
         self._poll_alive = False
         self._on_failure = None
+        # mittente (numero) -> JID della chat di origine (anche @lid): le
+        # risposte tornano nella stessa chat, non a un numero ricostruito.
+        self._reply_to: dict[str, str] = {}
 
     # --- HTTP reale ---------------------------------------------------------
 
@@ -145,7 +152,8 @@ class _BridgeClient:
         return self._get("/qr")
 
     def send_message(self, to: str, text: str) -> None:
-        self._post("/send", {"text": text, "to": normalize_number(to)})
+        number = normalize_number(to)
+        self._post("/send", {"text": text, "to": self._reply_to.get(number, number)})
 
     def start_polling(self, on_update: Callable[[str, str], None]) -> None:
         threading.Thread(target=self._poll_loop, args=(on_update,),
@@ -186,11 +194,17 @@ class _BridgeClient:
                 after = 0  # nuovo processo bridge: offset e buffer azzerati
             for ev in data.get("events", []):
                 seq = int(ev.get("seq", 0))
-                if seq <= after or ev.get("from_me"):
+                # from_me=true e' normale per la self-chat scritta dal telefono
+                # del proprietario: e' input. Si scarta solo il resto.
+                if seq <= after or (ev.get("from_me") and not ev.get("self_chat")):
                     continue
                 after = seq
                 text = (ev.get("text") or "").strip()
                 sender = normalize_number(str(ev.get("from") or ""))
                 if text and sender:
+                    if ev.get("reply_to"):
+                        self._reply_to[sender] = str(ev["reply_to"])
+                        if len(self._reply_to) > 500:
+                            self._reply_to.pop(next(iter(self._reply_to)))
                     on_update(sender, text)
             self._sleep(self._interval)

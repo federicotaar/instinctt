@@ -273,7 +273,17 @@ class ChannelHub:
     def _run_task(self, convo: _Conversation, msg: ChannelMessage,
                   text: str, send_reply: Callable[[str], None]) -> None:
         try:
-            send_reply(self._answer(convo, msg, send_reply))
+            try:
+                answer = self._answer(convo, msg, send_reply)
+            except Exception as exc:  # mai silenzio: l'utente vede che e' fallito
+                self._channels_log.record(
+                    "out", msg.channel, msg.sender,
+                    f"<errore interno: {type(exc).__name__}>")
+                answer = f"Errore interno ({type(exc).__name__}): non sono riuscito a rispondere."
+            if not (answer or "").strip():
+                answer = ("(il modello ha risposto con un testo vuoto: riprova "
+                          "o scegli un altro modello con /model)")
+            send_reply(answer)
         finally:
             with convo.lock:
                 convo.task_running = False
