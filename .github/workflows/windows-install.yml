@@ -1,0 +1,51 @@
+# Prova l'installer Windows (scripts/install.ps1) su un runner Windows vero:
+# installa dal codice di questo commit, avvia il servizio, controlla che risponda e lo ferma.
+name: windows-install
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'scripts/install.ps1'
+      - 'backend/pyproject.toml'
+      - 'backend/app/service.py'
+      - 'frontend/package-lock.json'
+      - '.github/workflows/windows-install.yml'
+
+jobs:
+  install:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 20
+      - name: Installa (install.ps1 da PowerShell)
+        shell: powershell
+        env:
+          INSTINCTT_SRC: ${{ github.workspace }}
+          INSTINCTT_HOME: ${{ runner.temp }}\instinctt
+        run: ./scripts/install.ps1
+      - name: Avvia, controlla, ferma
+        shell: powershell
+        env:
+          INSTINCTT_HOME: ${{ runner.temp }}\instinctt
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $cmd = Join-Path $env:INSTINCTT_HOME 'bin\instinctt.cmd'
+          if (-not (Test-Path $cmd)) { throw 'instinctt.cmd non creato' }
+          & $cmd start
+          Start-Sleep -Seconds 5
+          $out = & $cmd status | Out-String
+          Write-Host $out
+          if ($out -notmatch '127\.0\.0\.1') { & $cmd logs; throw 'servizio non raggiungibile' }
+          $url = [regex]::Match($out, 'http://127\.0\.0\.1:\d+').Value
+          $r = Invoke-WebRequest -UseBasicParsing "$url/"
+          if ($r.StatusCode -ne 200 -or $r.Content -notmatch 'html') { throw 'dashboard non servita' }
+          Write-Host "dashboard ok: $url"
+          & $cmd stop
