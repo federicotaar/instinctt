@@ -26,7 +26,7 @@ Gli appunti si leggono solo con conferma (modalita' ask).
 Lettura: eseguita. Scrittura/azione: chiede conferma (in yolo no). Scritture dei connettori: sempre conferma.
 Admin, sandbox, visione schermo: negati finche' l'interruttore locale e' spento (spenti di default).
 Percorsi fuori dal workspace: conferma. `.env` e file protetti: negati.
-Gmail: solo bozze, il codice non invia mai.
+Gmail: bozze e, con l'autonomia accesa (default), invio tramite coda annullabile (docs/AUTONOMY.md).
 
 ## Elenco
 | Strumento | Cosa fa | Tipo |

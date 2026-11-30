@@ -14,8 +14,8 @@ collegato dall'installazione di base.
 - `google_calendar`: SOLA LETTURA (scope `calendar.readonly`), livello 0.
 - `google_gmail`: legge la casella (scope `gmail.readonly`, livello 0:
   lista messaggi e singolo messaggio) e crea BOZZE (scope
-  `gmail.compose`, livello 1); annullare l'azione elimina la bozza. **Non esiste alcuna operazione di invio nel
-  codice.** Nota sul permesso: lo scope Google `gmail.compose` e definito
+  `gmail.compose`, livello 1); annullare l'azione elimina la bozza. **Nel motore Azioni (backend) non esiste l'invio; l'agente locale invia solo
+  con l'autonomia accesa, via coda di uscita (docs/AUTONOMY.md).** Nota sul permesso: lo scope Google `gmail.compose` e definito
   da Google come "Gestisci bozze e invia email", quindi il consenso OAuth
   mostra anche l'invio; Instinctt non lo usa mai (nessuna chiamata di invio
   esiste nel codice e i test lo verificano).

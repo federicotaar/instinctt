@@ -9,7 +9,7 @@ Non servono pulsanti: Fred scrive in chat (es. "connetti Google") e l'agente usa
    (permessi 0600), mai nella chat ne' nei log. I segreti salvati sono in sola scrittura.
 3. I valori sono filtrati da log e testo in uscita.
 4. Google: prima il modulo per client id e secret, poi OAuth con PKCE sul redirect locale. Scope Gmail con `gmail.compose`:
-   tecnicamente permette di inviare, ma il codice crea solo bozze.
+   permette di inviare: l'agente lo fa solo con l'autonomia accesa (default), via coda di uscita annullabile (docs/AUTONOMY.md).
 5. `disconnect` rimuove solo i valori dello store (avvisa se il valore viene da `.env`).
 
 ## Tunnel per il telefono
