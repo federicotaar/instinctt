@@ -17,7 +17,7 @@ Guardrail che restano sempre accesi, anche in autonomous:
 - interruttore: `/autonomy off`, da qualsiasi canale. Riaccendere solo da CLI o
   web UI locale;
 - le azioni sul PC reale (modo admin, shell fuori workspace) NON cambiano: la
-  autonomia vale solo per i servizi esterni collegati.
+  autonomia vale solo per i servizi esterni collegati (docs/AUTONOMY.md).
 """
 from __future__ import annotations
 
