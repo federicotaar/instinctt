@@ -60,7 +60,7 @@ Provato in un Ubuntu 24.04 pulito (installazione, avvio, dashboard, arresto). **
 
 **Strumenti.** File nel suo workspace, shell ristretta in sola lettura, ricerca web e lettura di pagine pubbliche, Python in una sandbox (solo Linux), job pianificati, skill salvate. Può proporre nuovi strumenti, che restano inattivi finché non li approvi.
 
-**Collegamenti.** Gmail (lettura e bozze; non esiste alcun invio automatico), Google Calendar, Telegram, WhatsApp, GitHub (sola lettura), Home Assistant, Slack, Notion, Linear, Discord, Spotify, Dropbox, cartelle autorizzate e un browser locale in sola lettura. I servizi si collegano in chat ("connetti Google") con un link monouso locale; i segreti vanno solo nello store locale, mai in chat. Elenco e dettagli in [`docs/CONNECTORS.md`](docs/CONNECTORS.md) e [`docs/TOOLS.md`](docs/TOOLS.md).
+**Collegamenti.** Gmail (lettura, bozze e invio autonomo con coda annullabile: vedi docs/AUTONOMY.md), Google Calendar, Telegram, WhatsApp, GitHub (sola lettura), Home Assistant, Slack, Notion, Linear, Discord, Spotify, Dropbox, cartelle autorizzate e un browser locale in sola lettura. I servizi si collegano in chat ("connetti Google") con un link monouso locale; i segreti vanno solo nello store locale, mai in chat. Elenco e dettagli in [`docs/CONNECTORS.md`](docs/CONNECTORS.md) e [`docs/TOOLS.md`](docs/TOOLS.md).
 
 **Visione e controllo del PC, spenti di default.** Immagini che gli mandi, pagine web, un desktop isolato e, solo con interruttore e conferma a ogni cattura, il tuo schermo. Modo admin per azioni sul PC vero. Si accendono solo da CLI o dalla dashboard locale, mai da un canale remoto. Rischi e limiti in [`docs/ADMIN_SANDBOX_VISION.md`](docs/ADMIN_SANDBOX_VISION.md).
 
