@@ -5,10 +5,10 @@ Credenziali nel `.env` locale, in uno di due modi:
 - ATLAS_GOOGLE_CLIENT_ID + ATLAS_GOOGLE_CLIENT_SECRET + ATLAS_GOOGLE_REFRESH_TOKEN:
   il token viene rinnovato da solo (in modalita' test Google fa scadere il refresh
   token dopo 7 giorni).
-Gmail: cerca, legge, crea BOZZE. L'invio non esiste: nel codice non c'e' nessuna chiamata a
-messages.send / drafts.send. Nota: lo scope Google `gmail.compose` permetterebbe tecnicamente
-anche l'invio; questo connettore non lo usa, ma il token che gli dai ha quel potere. Per sola
-lettura usa lo scope `gmail.readonly` (le bozze falliranno con 403).
+Gmail: cerca, legge, crea BOZZE e (in modalita' autonomia) INVIA. L'invio passa sempre da una
+coda di uscita: `gmail_send` crea una bozza e la fa partire dopo un ritardo (default 120 s),
+con tetto giornaliero, registro e annullo (vedi agent/autonomy.py). Lo scope `gmail.compose`
+permette l'invio: per sola lettura usa `gmail.readonly` (bozze e invii falliranno con 403).
 """
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ import urllib.parse
 from datetime import datetime, timezone
 from email.message import EmailMessage
 
-from .base import Action, Connector, ConnectorError
+from .base import Action, Connector, ConnectorError, urllib_transport
 
 _ID = r"[A-Za-z0-9_-]{5,128}"
 _TIME = r"\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?(Z|[+-]\d{2}:\d{2})?)?"
@@ -63,6 +63,13 @@ class Google(Connector):
             "gmail_draft", "Crea una BOZZA Gmail (NON viene inviata: la invii tu da Gmail)", write=True,
             params={"to": "destinatario", "subject": "oggetto", "body": "testo"},
             required=("to", "subject", "body")),
+        "gmail_send": Action(
+            "gmail_send", "INVIA una mail (in autonomia): finisce in coda e parte dopo un breve "
+            "ritardo; si annulla con /autonomy cancel N o cancellando la bozza in Gmail", write=True,
+            params={"to": "destinatario", "subject": "oggetto", "body": "testo",
+                    "reply_to_message_id": "id del messaggio a cui rispondi (se risposta)",
+                    "reason": "perche' la mandi"},
+            required=("to", "subject", "body", "reason")),
     }
 
     # --- credenziali ---
@@ -173,6 +180,8 @@ class Google(Connector):
             return self._gmail_search(http, tok, args)
         if action == "gmail_read":
             return self._gmail_read(http, tok, args)
+        if action == "gmail_send":
+            return self._gmail_send(http, h, args)
         if action == "gmail_draft":
             return self._gmail_draft(http, h, args)
         course = self.check(args["course_id"], r"[A-Za-z0-9_-]{1,40}", "course_id")
@@ -243,3 +252,44 @@ class Google(Connector):
         body = self.ok(st, body, "Gmail")
         return {"bozza_creata": True, "id": (body or {}).get("id"),
                 "nota": "Bozza creata su Gmail, NON inviata. La rivedi e la invii tu."}
+
+    def _gmail_send(self, http, h, args):
+        """Crea la bozza e la mette in coda: l'invio vero lo fa autonomy.process_outbox."""
+        from ..agent import autonomy
+        cfg = autonomy.load()
+        if cfg.mode == "off":
+            raise ConnectorError("autonomia spenta: niente invii (si riaccende con /autonomy on da CLI)")
+        rid = str(args.get("reply_to_message_id") or "")
+        if rid and not re.fullmatch(r"[A-Za-z0-9_-]{6,64}", rid):
+            raise ConnectorError("reply_to_message_id non valido")
+        if rid and autonomy.already_replied(rid):
+            raise ConnectorError("a questo messaggio ho gia' risposto: non rispondo due volte")
+        if autonomy.sent_today() >= cfg.daily_send_cap:
+            autonomy.log_event("send-blocked", str(args.get("to")), "tetto giornaliero", "negato")
+            raise ConnectorError(f"tetto giornaliero di {cfg.daily_send_cap} invii raggiunto")
+        out = self._gmail_draft(http, h, args)
+        did = out.get("id")
+        if not did:
+            raise ConnectorError("Gmail non ha restituito la bozza")
+        item = autonomy.enqueue(to_addr=str(args["to"]), subject=str(args["subject"]), draft_id=did,
+                                reply_to=rid, reason=str(args.get("reason", "")),
+                                delay_seconds=cfg.outbox_delay_seconds)
+        autonomy.log_event("send-queued", f"#{item} a {args['to']}: {args['subject']}",
+                           str(args.get("reason", "")), "in coda")
+        return {"in_coda": True, "numero": item, "parte_tra_secondi": cfg.outbox_delay_seconds,
+                "nota": f"Mail in coda (#{item}): parte tra {cfg.outbox_delay_seconds}s. "
+                        f"Annulli con /autonomy cancel {item} o cancellando la bozza in Gmail."}
+
+    def draft_exists(self, http, env, draft_id):
+        http = http or urllib_transport
+        tok = self.token(env)
+        h = {"Authorization": f"Bearer {tok}"}
+        st, _ = http("GET", f"{self._GM}/drafts/{draft_id}?format=minimal", h, None)
+        return st == 200
+
+    def send_draft(self, http, env, draft_id):
+        http = http or urllib_transport
+        tok = self.token(env)
+        h = {"Authorization": f"Bearer {tok}", "Content-Type": "application/json"}
+        st, body = http("POST", f"{self._GM}/drafts/send", h, {"id": draft_id})
+        return self.ok(st, body, "Gmail")
