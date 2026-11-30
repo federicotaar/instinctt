@@ -449,6 +449,8 @@ def run_cli(registry: ProviderRegistry, *, active: str | None = None,
     workspace = (workspace or Path.cwd()).resolve()
     secrets = secrets or SecretFilter()
     ctx = ToolContext(workspace=workspace, secrets=secrets)
+    from .agent import autonomy
+    autonomy.configure(workspace)
     log = ActionLog(workspace / "logs" / "actions.log", secrets)
     # Sigillo hard-limit (spec sez. 8): safety/permissions/.env tornano integri
     # dopo ogni azione, qualunque cosa uno strumento abbia fatto.
@@ -574,9 +576,36 @@ def run_cli(registry: ProviderRegistry, *, active: str | None = None,
     heartbeat_ticks = max(1, int(pcfg.heartbeat_minutes * 60 / 60))
     channels_for_health: dict = {}
 
+    decision_running = threading.Event()
+
+    def autonomy_notify(text: str) -> None:
+        gate.deliver("cli", "locale", text, category="heads-up", priority=LOW)
+
+    def autonomy_round() -> None:
+        try:
+            summary = run_job_task(type("J", (), {"id": "auto", "task": autonomy.decision_task()})())
+            if not autonomy.is_nothing(summary):
+                autonomy.log_event("decision", summary[:300], "giro autonomo", "fatto")
+                autonomy_notify(summary)
+        except Exception as exc:  # noqa: BLE001
+            autonomy.log_event("decision", "giro fallito", str(exc), "errore")
+        finally:
+            decision_running.clear()
+
     def on_tick(tick: int) -> None:
         if tick % heartbeat_ticks == 0:
             gate.heartbeat()
+        try:  # coda di uscita: manda le mail scadute (annullabili fino a quel momento)
+            from .agent import tools as _tools
+            from .connectors import get_connector
+            if autonomy.pending():
+                autonomy.process_outbox(get_connector("google"), _tools._CONNECTOR_HTTP,
+                                        _tools._CONNECTOR_ENV, autonomy_notify)
+        except Exception:
+            pass
+        if not decision_running.is_set() and autonomy.decision_due(tick):
+            decision_running.set()
+            threading.Thread(target=autonomy_round, daemon=True).start()
         if tick % 60 == 0:  # ogni ora: self-test (log + incidenti)
             try:
                 health.self_test(registry=registry, active=active,
