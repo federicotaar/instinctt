@@ -18,62 +18,62 @@ pixel login: mean=52978.6 stddev=24003.1 size=1280x800
      0x200175 (has no name): ()  1102x785+89+7  +89+7
 
 --- processi app/webkit:
-999         3450  0.0  0.1 223344 19628 ?        Ss   22:36   0:00 postgres: atlas atlas 172.18.0.1(60220) idle
-999         3451  0.0  0.1 223388 19656 ?        Ss   22:36   0:00 postgres: atlas atlas 172.18.0.1(60224) idle
-runner      5448  0.0  0.0   6520  2628 ?        S    22:36   0:00 dbus-run-session -- env WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 NO_AT_BRIDGE=1 GDK_BACKEND=x11 RUST_LOG=info /tmp/squashfs-root/AppRun
-runner      5456  1.1  0.8 74189140 141012 ?     Sl   22:36   0:00 atlas-desktop
-runner      5512  0.4  0.3 73696740 61148 ?      SLl  22:36   0:00 ././/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess 1 14
-runner      5516  1.9  0.9 73810980 162636 ?     SLl  22:36   0:00 ././/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess 4 14
+999         2814  0.0  0.1 223344 19772 ?        Ss   06:55   0:00 postgres: atlas atlas 172.18.0.1(54720) idle
+999         2815  0.0  0.1 223392 20036 ?        Ss   06:55   0:00 postgres: atlas atlas 172.18.0.1(54728) idle
+runner      4914  0.0  0.0   6520  2724 ?        S    06:56   0:00 dbus-run-session -- env WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 NO_AT_BRIDGE=1 GDK_BACKEND=x11 RUST_LOG=info /tmp/squashfs-root/AppRun
+runner      4922  0.7  0.8 74156396 139384 ?     Sl   06:56   0:00 atlas-desktop
+runner      4978  0.3  0.3 73696740 61224 ?      SLl  06:56   0:00 ././/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess 1 13
+runner      4982  1.5  1.0 73778092 162608 ?     SLl  06:56   0:00 ././/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess 4 16
 --- memoria:
                total        used        free      shared  buff/cache   available
-Mem:           15983        1244       11864          74        3286       14739
+Mem:           15701        1265       11584          74        3254       14436
 Swap:           3071           0        3071
 --- log app (stdout+stderr):
-dbus-daemon[5452]: [session uid=1001 pid=5452] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1001 pid=5460 comm="dbus-send --session --dest=org.freedesktop.portal." label="unconfined")
-dbus-daemon[5452]: [session uid=1001 pid=5452] Activating service name='org.freedesktop.portal.Documents' requested by ':1.1' (uid=1001 pid=5465 comm="/usr/libexec/xdg-desktop-portal" label="unconfined")
-dbus-daemon[5452]: [session uid=1001 pid=5452] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.2' (uid=1001 pid=5471 comm="/usr/libexec/xdg-document-portal" label="unconfined")
-dbus-daemon[5452]: [session uid=1001 pid=5452] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
-dbus-daemon[5452]: [session uid=1001 pid=5452] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[4920]: [session uid=1001 pid=4920] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1001 pid=4926 comm="dbus-send --session --dest=org.freedesktop.portal." label="unconfined")
+dbus-daemon[4920]: [session uid=1001 pid=4920] Activating service name='org.freedesktop.portal.Documents' requested by ':1.1' (uid=1001 pid=4931 comm="/usr/libexec/xdg-desktop-portal" label="unconfined")
+dbus-daemon[4920]: [session uid=1001 pid=4920] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.2' (uid=1001 pid=4937 comm="/usr/libexec/xdg-document-portal" label="unconfined")
+dbus-daemon[4920]: [session uid=1001 pid=4920] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[4920]: [session uid=1001 pid=4920] Successfully activated service 'org.freedesktop.portal.Documents'
 Ignoring invalid max threads value 4294967295 > max (100000).
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:42.695: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.279: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:42.695: The preferred method to match portal implementations to desktop environments is to use the portals.conf(5) configuration file
-dbus-daemon[5452]: [session uid=1001 pid=5452] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.1' (uid=1001 pid=5465 comm="/usr/libexec/xdg-desktop-portal" label="unconfined")
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.279: The preferred method to match portal implementations to desktop environments is to use the portals.conf(5) configuration file
+dbus-daemon[4920]: [session uid=1001 pid=4920] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.1' (uid=1001 pid=4931 comm="/usr/libexec/xdg-desktop-portal" label="unconfined")
 
-(xdg-desktop-portal-gtk:5488): dbind-WARNING **: 22:36:43.201: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
-dbus-daemon[5452]: [session uid=1001 pid=5452] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+(xdg-desktop-portal-gtk:4953): dbind-WARNING **: 06:56:17.596: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+dbus-daemon[4920]: [session uid=1001 pid=4920] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.232: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.614: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.233: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.614: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.233: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.615: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.233: No skeleton to export
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.615: No skeleton to export
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.233: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.615: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.234: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.615: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.234: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.615: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.235: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.616: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.236: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.616: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.237: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
-[W][00089.444378] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client.conf: No such file or directory
-[E][00089.444430] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.617: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
+[W][00206.975757] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client.conf: No such file or directory
+[E][00206.975798] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.239: Failed connect to PipeWire: Couldn't create PipeWire context
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.618: Failed connect to PipeWire: Couldn't create PipeWire context
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.239: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.618: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.240: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.619: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.241: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
-dbus-daemon[5452]: [session uid=1001 pid=5452] Successfully activated service 'org.freedesktop.portal.Desktop'
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.619: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
+dbus-daemon[4920]: [session uid=1001 pid=4920] Successfully activated service 'org.freedesktop.portal.Desktop'
 libEGL warning: DRI3 error: Could not get DRI3 device
 libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
 GStreamer element appsink not found. Please install it.
@@ -98,93 +98,93 @@ schermata cambiata dopo login: si
      0x200175 (has no name): ()  1102x785+89+7  +89+7
 
 --- processi app/webkit:
-999         3450  0.0  0.1 223344 19628 ?        Ss   22:36   0:00 postgres: atlas atlas 172.18.0.1(60220) idle
-999         3451  0.0  0.1 223388 19724 ?        Ss   22:36   0:00 postgres: atlas atlas 172.18.0.1(60224) idle
-runner      5448  0.0  0.0   6520  2628 ?        S    22:36   0:00 dbus-run-session -- env WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 NO_AT_BRIDGE=1 GDK_BACKEND=x11 RUST_LOG=info /tmp/squashfs-root/AppRun
-runner      5456  0.7  0.8 74189140 141024 ?     Sl   22:36   0:00 atlas-desktop
-runner      5512  0.2  0.3 73696772 61768 ?      SLl  22:36   0:00 ././/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess 1 14
-runner      5516  2.0  1.0 73812220 170592 ?     SLl  22:36   0:00 ././/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess 4 14
-999         5775  0.0  0.1 222640 17836 ?        Ss   22:37   0:00 postgres: atlas atlas 172.18.0.1(45844) idle
-999         5776  0.0  0.1 223276 18492 ?        Ss   22:37   0:00 postgres: atlas atlas 172.18.0.1(45856) idle
+999         2814  0.0  0.1 223344 19784 ?        Ss   06:55   0:00 postgres: atlas atlas 172.18.0.1(54720) idle
+999         2815  0.0  0.1 223392 20120 ?        Ss   06:55   0:00 postgres: atlas atlas 172.18.0.1(54728) idle
+runner      4914  0.0  0.0   6520  2724 ?        S    06:56   0:00 dbus-run-session -- env WEBKIT_DISABLE_DMABUF_RENDERER=1 WEBKIT_DISABLE_COMPOSITING_MODE=1 NO_AT_BRIDGE=1 GDK_BACKEND=x11 RUST_LOG=info /tmp/squashfs-root/AppRun
+runner      4922  0.5  0.8 74156396 139396 ?     Sl   06:56   0:00 atlas-desktop
+runner      4978  0.1  0.3 73696772 61820 ?      SLl  06:56   0:00 ././/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitNetworkProcess 1 13
+runner      4982  1.7  1.0 73779572 170232 ?     SLl  06:56   0:00 ././/lib/x86_64-linux-gnu/webkit2gtk-4.1/WebKitWebProcess 4 16
+999         5216  0.0  0.1 223160 17988 ?        Ss   06:56   0:00 postgres: atlas atlas 172.18.0.1(58800) idle
+999         5217  0.0  0.1 223092 17940 ?        Ss   06:56   0:00 postgres: atlas atlas 172.18.0.1(58816) idle
 --- log app (stdout+stderr):
-dbus-daemon[5452]: [session uid=1001 pid=5452] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1001 pid=5460 comm="dbus-send --session --dest=org.freedesktop.portal." label="unconfined")
-dbus-daemon[5452]: [session uid=1001 pid=5452] Activating service name='org.freedesktop.portal.Documents' requested by ':1.1' (uid=1001 pid=5465 comm="/usr/libexec/xdg-desktop-portal" label="unconfined")
-dbus-daemon[5452]: [session uid=1001 pid=5452] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.2' (uid=1001 pid=5471 comm="/usr/libexec/xdg-document-portal" label="unconfined")
-dbus-daemon[5452]: [session uid=1001 pid=5452] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
-dbus-daemon[5452]: [session uid=1001 pid=5452] Successfully activated service 'org.freedesktop.portal.Documents'
+dbus-daemon[4920]: [session uid=1001 pid=4920] Activating service name='org.freedesktop.portal.Desktop' requested by ':1.0' (uid=1001 pid=4926 comm="dbus-send --session --dest=org.freedesktop.portal." label="unconfined")
+dbus-daemon[4920]: [session uid=1001 pid=4920] Activating service name='org.freedesktop.portal.Documents' requested by ':1.1' (uid=1001 pid=4931 comm="/usr/libexec/xdg-desktop-portal" label="unconfined")
+dbus-daemon[4920]: [session uid=1001 pid=4920] Activating service name='org.freedesktop.impl.portal.PermissionStore' requested by ':1.2' (uid=1001 pid=4937 comm="/usr/libexec/xdg-document-portal" label="unconfined")
+dbus-daemon[4920]: [session uid=1001 pid=4920] Successfully activated service 'org.freedesktop.impl.portal.PermissionStore'
+dbus-daemon[4920]: [session uid=1001 pid=4920] Successfully activated service 'org.freedesktop.portal.Documents'
 Ignoring invalid max threads value 4294967295 > max (100000).
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:42.695: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.279: Choosing gtk.portal for org.freedesktop.impl.portal.Lockdown as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:42.695: The preferred method to match portal implementations to desktop environments is to use the portals.conf(5) configuration file
-dbus-daemon[5452]: [session uid=1001 pid=5452] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.1' (uid=1001 pid=5465 comm="/usr/libexec/xdg-desktop-portal" label="unconfined")
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.279: The preferred method to match portal implementations to desktop environments is to use the portals.conf(5) configuration file
+dbus-daemon[4920]: [session uid=1001 pid=4920] Activating service name='org.freedesktop.impl.portal.desktop.gtk' requested by ':1.1' (uid=1001 pid=4931 comm="/usr/libexec/xdg-desktop-portal" label="unconfined")
 
-(xdg-desktop-portal-gtk:5488): dbind-WARNING **: 22:36:43.201: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
-dbus-daemon[5452]: [session uid=1001 pid=5452] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
+(xdg-desktop-portal-gtk:4953): dbind-WARNING **: 06:56:17.596: AT-SPI: Error retrieving accessibility bus address: org.freedesktop.DBus.Error.ServiceUnknown: The name org.a11y.Bus was not provided by any .service files
+dbus-daemon[4920]: [session uid=1001 pid=4920] Successfully activated service 'org.freedesktop.impl.portal.desktop.gtk'
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.232: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.614: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.233: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.614: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.233: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.615: Failed to load RealtimeKit property: GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: The name org.freedesktop.RealtimeKit1 was not provided by any .service files
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.233: No skeleton to export
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.615: No skeleton to export
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.233: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.615: Choosing gtk.portal for org.freedesktop.impl.portal.FileChooser as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.234: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.615: Choosing gtk.portal for org.freedesktop.impl.portal.AppChooser as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.234: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.615: Choosing gtk.portal for org.freedesktop.impl.portal.Print as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.235: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.616: Choosing gtk.portal for org.freedesktop.impl.portal.Notification as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.236: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.616: Choosing gtk.portal for org.freedesktop.impl.portal.Inhibit as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.237: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
-[W][00089.444378] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client.conf: No such file or directory
-[E][00089.444430] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.617: Choosing gtk.portal for org.freedesktop.impl.portal.Access as a last-resort fallback
+[W][00206.975757] pw.conf      | [          conf.c: 1031 try_load_conf()] can't load config client.conf: No such file or directory
+[E][00206.975798] pw.conf      | [          conf.c: 1060 pw_conf_load_conf_for_context()] can't load config client.conf: No such file or directory
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.239: Failed connect to PipeWire: Couldn't create PipeWire context
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.618: Failed connect to PipeWire: Couldn't create PipeWire context
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.239: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.618: Choosing gtk.portal for org.freedesktop.impl.portal.Account as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.240: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.619: Choosing gtk.portal for org.freedesktop.impl.portal.Email as a last-resort fallback
 
-(/usr/libexec/xdg-desktop-portal:5465): xdg-desktop-portal-WARNING **: 22:36:43.241: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
-dbus-daemon[5452]: [session uid=1001 pid=5452] Successfully activated service 'org.freedesktop.portal.Desktop'
+(/usr/libexec/xdg-desktop-portal:4931): xdg-desktop-portal-WARNING **: 06:56:17.619: Choosing gtk.portal for org.freedesktop.impl.portal.DynamicLauncher as a last-resort fallback
+dbus-daemon[4920]: [session uid=1001 pid=4920] Successfully activated service 'org.freedesktop.portal.Desktop'
 libEGL warning: DRI3 error: Could not get DRI3 device
 libEGL warning: Ensure your X server supports DRI3 to get accelerated rendering
 GStreamer element appsink not found. Please install it.
 --- log backend (ultime 30 righe):
-INFO:     Started server process [3440]
+INFO:     Started server process [2804]
 INFO:     Waiting for application startup.
 INFO:     Application startup complete.
 INFO:     Uvicorn running on http://127.0.0.1:8000 (Press CTRL+C to quit)
-INFO:     127.0.0.1:41444 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:41456 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:41464 - "POST /auth/codes/request HTTP/1.1" 200 OK
-INFO:     127.0.0.1:41466 - "POST /auth/codes/check HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46970 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46984 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:46994 - "POST /auth/codes/request HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47002 - "POST /auth/codes/check HTTP/1.1" 200 OK
 /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/jwt/api_jwt.py:149: InsecureKeyLengthWarning: The HMAC key is 16 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
   return self._jws.encode(
-INFO:     127.0.0.1:41480 - "POST /auth/register HTTP/1.1" 201 Created
-INFO:     127.0.0.1:41482 - "OPTIONS /me/export HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47006 - "POST /auth/register HTTP/1.1" 201 Created
+INFO:     127.0.0.1:47016 - "OPTIONS /me/export HTTP/1.1" 200 OK
 /opt/hostedtoolcache/Python/3.12.16/x64/lib/python3.12/site-packages/jwt/api_jwt.py:370: InsecureKeyLengthWarning: The HMAC key is 16 bytes long, which is below the minimum recommended length of 32 bytes for SHA256. See RFC 7518 Section 3.2.
   decoded = self.decode_complete(
-INFO:     127.0.0.1:41498 - "GET /me/export HTTP/1.1" 200 OK
-INFO:     127.0.0.1:41500 - "GET /me/export HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58238 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58244 - "GET /health HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58244 - "OPTIONS /auth/modes HTTP/1.1" 200 OK
-INFO:     127.0.0.1:58244 - "GET /auth/modes HTTP/1.1" 200 OK
-INFO:     127.0.0.1:57568 - "OPTIONS /auth/login HTTP/1.1" 200 OK
-INFO:     127.0.0.1:57580 - "POST /auth/login HTTP/1.1" 200 OK
-INFO:     127.0.0.1:57580 - "OPTIONS /setup/migration-status HTTP/1.1" 200 OK
-INFO:     127.0.0.1:57568 - "OPTIONS /connectors/telegram/status HTTP/1.1" 200 OK
-INFO:     127.0.0.1:57582 - "OPTIONS /connectors/whatsapp/status HTTP/1.1" 200 OK
-INFO:     127.0.0.1:57592 - "OPTIONS /connectors/pairing HTTP/1.1" 200 OK
-INFO:     127.0.0.1:57568 - "GET /connectors/telegram/status HTTP/1.1" 200 OK
-INFO:     127.0.0.1:57592 - "GET /connectors/pairing HTTP/1.1" 501 Not Implemented
-INFO:     127.0.0.1:57582 - "GET /connectors/whatsapp/status HTTP/1.1" 200 OK
-INFO:     127.0.0.1:57580 - "GET /setup/migration-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47030 - "GET /me/export HTTP/1.1" 200 OK
+INFO:     127.0.0.1:47044 - "GET /me/export HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38200 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38212 - "GET /health HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38212 - "OPTIONS /auth/modes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:38212 - "GET /auth/modes HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41898 - "OPTIONS /auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41908 - "POST /auth/login HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41908 - "OPTIONS /setup/migration-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41898 - "OPTIONS /connectors/telegram/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41922 - "OPTIONS /connectors/whatsapp/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41930 - "OPTIONS /connectors/pairing HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41908 - "GET /setup/migration-status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41898 - "GET /connectors/telegram/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41930 - "GET /connectors/whatsapp/status HTTP/1.1" 200 OK
+INFO:     127.0.0.1:41922 - "GET /connectors/pairing HTTP/1.1" 501 Not Implemented
 --- log openbox:
 Openbox-Message: Unable to find a valid menu file "/var/lib/openbox/debian-menu.xml"
