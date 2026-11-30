@@ -27,7 +27,15 @@ Dati e memoria restano sul tuo computer. Funziona con modelli gratuiti in locale
 
 ## Installazione
 
-Linux e macOS, un solo comando, nessun `sudo`, nessuna release GitHub:
+**Windows** (PowerShell, un solo comando, senza amministratore):
+
+```powershell
+irm https://raw.githubusercontent.com/federicotaar/instinctt/main/scripts/install.ps1 | iex
+```
+
+Servono Python 3.12+ (`winget install Python.Python.3.12`) e Node.js 18+ (`winget install OpenJS.NodeJS.LTS`). Poi apri una nuova finestra di PowerShell e lancia `instinctt open`. L'installer è provato dalla CI su un runner Windows (workflow `windows-install`), non ancora su un PC vero.
+
+**Linux e macOS**, un solo comando, nessun `sudo`, nessuna release GitHub:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/federicotaar/instinctt/main/scripts/install.sh | sh
