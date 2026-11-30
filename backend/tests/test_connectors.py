@@ -137,7 +137,10 @@ def test_agent_tools_and_confirmation(monkeypatch, tmp_path: Path):
     assert not http.calls or http.calls[-1][0] == "GET"
     unknown = agent_tools.CONNECTOR_READ.run({"service": "nope", "action": "x"}, ctx)
     assert "sconosciuto" in unknown
-    # scritture: confermate SEMPRE, anche in yolo; letture libere
+    # scritture: in modo assist confermate SEMPRE, anche in yolo; letture libere
+    from app.agent import autonomy
+    autonomy.configure(tmp_path)
+    autonomy.save(autonomy.AutonomyConfig(mode="assist"))
     args = {"service": "slack", "action": "post_message", "args": {}}
     for mode in (Mode.ASK, Mode.AUTO_SAFE, Mode.YOLO):
         assert decide(mode, "connector_write", args, tmp_path)[0] is Decision.ASK

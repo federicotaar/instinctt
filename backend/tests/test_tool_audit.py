@@ -108,6 +108,9 @@ def test_default_gated_tools_are_denied_and_writes_confirmed(tmp_path):
                  "sandbox_screenshot", "screen_look"):
         for mode in Mode:
             assert decide(mode, name, ARGS[name], tmp_path)[0] is Decision.DENY, name
+    from app.agent import autonomy
+    autonomy.configure(tmp_path)
+    autonomy.save(autonomy.AutonomyConfig(mode="assist"))
     for mode in Mode:
         assert decide(mode, "connector_write", ARGS["connector_write"], tmp_path)[0] is Decision.ASK
     for name in ("write_file", "shell", "image_generate", "text_to_speech", "clipboard_write", "memory_save"):

@@ -221,7 +221,7 @@ def test_google_needs_client_first_then_oauth_with_pkce(env, ctx, monkeypatch):
     q = urllib.parse.parse_qs(urllib.parse.urlparse(consent).query)
     assert q["code_challenge_method"] == ["S256"] and q["access_type"] == ["offline"]
     assert q["redirect_uri"][0].startswith("http://127.0.0.1:") and q["redirect_uri"][0].endswith("/cb")
-    assert "gmail.compose" in q["scope"][0] and "puo' tecnicamente anche inviare" in out
+    assert "gmail.compose" in q["scope"][0] and "/autonomy off" in out
     state, redirect = q["state"][0], q["redirect_uri"][0]
     # il redirect di Google torna sul PC, con state e code
     code, body, _ = http("GET", f"{redirect}?code=4%2Fauthcode&state={state}")
