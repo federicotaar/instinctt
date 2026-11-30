@@ -49,3 +49,18 @@ jobs:
           if ($r.StatusCode -ne 200 -or $r.Content -notmatch 'html') { throw 'dashboard non servita' }
           Write-Host "dashboard ok: $url"
           & $cmd stop
+      - name: Come lo lancia Fred (irm | iex dal ramo main, senza codice locale)
+        shell: powershell
+        env:
+          INSTINCTT_HOME: ${{ runner.temp }}\instinctt2
+        run: |
+          $ErrorActionPreference = 'Stop'
+          Remove-Item Env:INSTINCTT_SRC -ErrorAction SilentlyContinue
+          irm https://raw.githubusercontent.com/federicotaar/instinctt/main/scripts/install.ps1 | iex
+          $cmd = Join-Path $env:INSTINCTT_HOME 'bin\instinctt.cmd'
+          & $cmd start
+          Start-Sleep -Seconds 5
+          $out = & $cmd status | Out-String
+          Write-Host $out
+          if ($out -notmatch '127\.0\.0\.1') { & $cmd logs; throw 'servizio non raggiungibile' }
+          & $cmd stop
