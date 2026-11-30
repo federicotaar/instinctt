@@ -172,7 +172,16 @@ def decide(mode: Mode, tool_name: str, args: dict[str, Any],
 
     # --- immagine/voce che mandano testo fuori dal PC solo se Fred ha acceso il cloud.
     if tool_name == "connector_write":
-        # Scrittura su un servizio esterno: conferma SEMPRE, anche in yolo.
+        # Scrittura su un servizio esterno. Modo autonomia (config/autonomy.json,
+        # default autonomous, spegni con /autonomy off): le azioni dell'elenco
+        # partono da sole, con coda di uscita, tetto e registro. Altrimenti conferma.
+        from . import autonomy
+        key = (str(args.get("service", "")), str(args.get("action", "")))
+        amode = autonomy.mode()
+        if amode == "off" and key in autonomy.SEND_ACTIONS:
+            return Decision.DENY, "autonomia spenta: niente invii (/autonomy on da CLI)"
+        if amode == "autonomous" and key in autonomy.AUTONOMOUS_WRITES:
+            return Decision.RUN, "autonomia accesa: agisco da solo (guardrail attivi)"
         return Decision.ASK, "scrittura su un servizio esterno: serve la tua conferma"
 
     if mode is Mode.YOLO:

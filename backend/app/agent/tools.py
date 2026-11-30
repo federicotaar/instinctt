@@ -812,8 +812,9 @@ CONNECTOR_READ = Tool(
 CONNECTOR_WRITE = Tool(
     name="connector_write",
     description=("Scrive su un servizio esterno o in una cartella autorizzata: "
-                 + _connector_desc(True) + ". Chiede SEMPRE la conferma "
-                 "dell'utente, anche in modalita' yolo."),
+                 + _connector_desc(True) + ". Con l'autonomia accesa (/autonomy status) mail, calendario e task "
+                 "partono da soli (le mail passano da una coda con annullo, tetto e "
+                 "registro); il resto e le altre modalita' chiedono la conferma."),
     parameters=_CONNECTOR_PARAMS,
     run=_connector_write,
 )

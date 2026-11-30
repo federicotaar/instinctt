@@ -6,6 +6,7 @@ ferma il task della conversazione. /help ha un testo per superficie.
 """
 from __future__ import annotations
 
+import time
 from dataclasses import dataclass
 from typing import Callable
 
@@ -184,6 +185,39 @@ def _handle_admin(line: str, cc: CommandContext) -> bool:
     return True
 
 
+def _handle_autonomy(line: str, cc: CommandContext) -> bool:
+    from . import autonomy as a
+    parts = line[len("/autonomy"):].strip().lower().split()
+    arg = parts[0] if parts else "status"
+    if a.workspace() is None:
+        cc.out("Autonomia non disponibile in questa interfaccia.")
+        return True
+    if arg in a.MODES or arg in ("on",):
+        cc.out(a.set_mode("autonomous" if arg == "on" else arg, cc.channel,
+                          ("cli", "webui", "desktop")))
+    elif arg == "log":
+        rows = a.read_log(15)
+        cc.out("\n".join(f"{time.strftime('%d/%m %H:%M', time.localtime(r['ts']))} {r['kind']}: "
+                         f"{r['detail'][:90]} ({r['reason'][:60]}) -> {r['result']}"
+                         for r in rows) or "Registro autonomia vuoto.")
+    elif arg == "outbox":
+        rows = a.pending()
+        cc.out("\n".join(f"#{r['id']} a {r['to_addr']}: {r['subject']} "
+                         f"(parte alle {time.strftime('%H:%M:%S', time.localtime(r['send_at']))})"
+                         for r in rows) or "Coda di uscita vuota.")
+    elif arg == "cancel" and len(parts) == 2 and parts[1].isdigit():
+        cc.out(a.cancel(int(parts[1])))
+    elif arg == "status":
+        cfg = a.load()
+        cc.out(f"Autonomia: {cfg.mode.upper()}. Invii oggi: {a.sent_today()}/{cfg.daily_send_cap}, "
+               f"ritardo di uscita {cfg.outbox_delay_seconds}s. Comandi: /autonomy off | assist | "
+               "on | status | log | outbox | cancel N. Accendere si puo' solo da CLI o web UI "
+               "locale; spegnere da ovunque.")
+    else:
+        cc.out("Uso: /autonomy off | assist | on | status | log | outbox | cancel N")
+    return True
+
+
 def _handle_vision(line: str, cc: CommandContext) -> bool:
     from . import controls as c
     arg = line[len("/vision"):].strip().lower()
@@ -258,6 +292,8 @@ def handle_command(line: str, cc: CommandContext) -> bool:
         return _handle_habits(line, cc)
     if line == "/admin" or line.startswith("/admin "):
         return _handle_admin(line, cc)
+    if line == "/autonomy" or line.startswith("/autonomy "):
+        return _handle_autonomy(line, cc)
     if line == "/vision" or line.startswith("/vision "):
         return _handle_vision(line, cc)
     if line == "/sandbox" or line.startswith("/sandbox "):

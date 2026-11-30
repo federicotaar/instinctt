@@ -157,9 +157,10 @@ def _start_google(ctx: Any) -> str:
     return ("Apri questo link di consenso Google su QUESTO PC (il ritorno e' sul computer, non "
             f"funziona dal telefono):\n{url}\n"
             "Permessi richiesti: calendario (eventi), Drive/Documenti/Fogli in sola lettura, "
-            "Attivita', Classroom in lettura, Gmail lettura e bozze. Nota onesta: il permesso "
-            "Gmail 'compose' per Google puo' tecnicamente anche inviare; Instinctt non lo fa "
-            "mai (nel codice non c'e' l'invio) ma il token ha quel potere. Il link e' monouso e "
+            "Attivita', Classroom in lettura, Gmail lettura, bozze e invio. Nota onesta: il permesso "
+            "Gmail 'compose' per Google puo' anche inviare; Instinctt lo usa solo con l'autonomia "
+            "accesa (default), con coda di uscita annullabile, tetto giornaliero e registro. "
+            "Si spegne con /autonomy off. Il link e' monouso e "
             "vale 10 minuti. Poi chiedimi 'stato di Google'.")
 
 
