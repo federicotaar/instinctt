@@ -4,6 +4,7 @@ Modifiche rilevanti di ATLAS, dalle piu recenti.
 
 ## Non rilasciato
 
+- fetch_url riparato: dal 9 novembre OGNI pagina reale falliva con TypeError (`putrequest` non accetta `headers=`; le intestazioni ora vanno con `putheader`). In piu': le pagine oltre 256 KB vengono troncate e lette invece di dare errore, il charset dichiarato dal server e' rispettato (siti vecchi in latin-1), User-Agent aggiornato a Instinctt. Aggiunti 6 test end-to-end con un server HTTP vero (prima il trasporto era coperto solo da mock e il bug non emergeva). Provato davvero su example.com, Wikipedia, Repubblica, GitHub e ilMeteo dalla sandbox di build: testo estratto corretto.
 - Autonomia, fix: `sent_at` restava valorizzato anche sulle mail annullate o fallite, facendole sembrare partite. Ora e' valorizzato solo sugli invii veri.
 - Autonomia, test: suite dedicata (`tests/test_autonomy.py`, 26 test) per config, interruttore e livelli, coda di uscita, annulli, giro decisionale e registro. Gira senza database esterno.
 - Autonomia: Instinctt decide da solo cosa fare e lo fa (risponde alle mail che lo richiedono, aggiunge eventi e task) e ti avvisa dopo. Acceso di default; guardrail sempre attivi: coda di uscita di 120 s con annullo, tetto di 20 invii al giorno, una sola risposta per messaggio, registro, interruttore `/autonomy off`. Dettagli in `docs/AUTONOMY.md`. Il modo admin sul PC non cambia.
