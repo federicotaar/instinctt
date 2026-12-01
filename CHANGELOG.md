@@ -4,6 +4,8 @@ Modifiche rilevanti di ATLAS, dalle piu recenti.
 
 ## Non rilasciato
 
+- Autonomia, fix: `sent_at` restava valorizzato anche sulle mail annullate o fallite, facendole sembrare partite. Ora e' valorizzato solo sugli invii veri.
+- Autonomia, test: suite dedicata (`tests/test_autonomy.py`, 26 test) per config, interruttore e livelli, coda di uscita, annulli, giro decisionale e registro. Gira senza database esterno.
 - Autonomia: Instinctt decide da solo cosa fare e lo fa (risponde alle mail che lo richiedono, aggiunge eventi e task) e ti avvisa dopo. Acceso di default; guardrail sempre attivi: coda di uscita di 120 s con annullo, tetto di 20 invii al giorno, una sola risposta per messaggio, registro, interruttore `/autonomy off`. Dettagli in `docs/AUTONOMY.md`. Il modo admin sul PC non cambia.
 - Non provato: nessun invio Gmail reale, nessun OAuth reale, nessuna decisione di un modello reale; solo test con risposte simulate.
 
