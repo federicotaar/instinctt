@@ -1,107 +1,94 @@
-# Instinctt: installazione da sorgente su Windows, un comando in PowerShell, senza GitHub Releases.
-#
-#   irm https://raw.githubusercontent.com/federicotaar/instinctt/main/scripts/install.ps1 | iex
-#
-# Serve: Python 3.12+ (con venv; da python.org o `winget install Python.Python.3.12`)
-# e Node.js 18+ con npm (`winget install OpenJS.NodeJS.LTS`). Non serve amministratore.
-# Scrive solo nel tuo profilo: %LOCALAPPDATA%\Instinctt (codice e ambiente) e
-# %LOCALAPPDATA%\Instinctt\bin\instinctt.cmd (comando, aggiunto al PATH utente).
-# Per aggiornare, rilancia lo stesso comando.
-$ErrorActionPreference = 'Stop'
-$ProgressPreference = 'SilentlyContinue'
-[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+# Instinctt installer (Windows 10/11) - installazione da sorgente
+# Uso: irm https://raw.githubusercontent.com/federicotaar/instinctt/main/scripts/install.ps1 | iex
+$ErrorActionPreference = "Stop"
 
-$Repo   = 'federicotaar/instinctt'
-$Branch = if ($env:INSTINCTT_BRANCH) { $env:INSTINCTT_BRANCH } else { 'main' }
-$Root   = if ($env:INSTINCTT_HOME) { $env:INSTINCTT_HOME } else { Join-Path $env:LOCALAPPDATA 'Instinctt' }
-$Bin    = Join-Path $Root 'bin'
+function Step($msg) { Write-Host ""; Write-Host "==> $msg" -ForegroundColor Cyan }
+function Ok($msg)   { Write-Host "  [ok] $msg" -ForegroundColor Green }
+function Info($msg) { Write-Host "       $msg" -ForegroundColor DarkGray }
+function Warn($msg) { Write-Host "  [!] $msg" -ForegroundColor Yellow }
+function Die($msg)  { Write-Host ""; Write-Host "  ERRORE: $msg" -ForegroundColor Red; exit 1 }
 
-function Die($msg) { Write-Host "instinctt: $msg" -ForegroundColor Red; throw "instinctt: $msg" }
+Write-Host ""
+Write-Host "  +------------------------------------------------------+" -ForegroundColor Magenta
+Write-Host "  |   I N S T I N C T T                                  |" -ForegroundColor Magenta
+Write-Host "  |   installazione da sorgente - tutto resta nel profilo |" -ForegroundColor Magenta
+Write-Host "  +------------------------------------------------------+" -ForegroundColor Magenta
+Write-Host ""
 
-# --- Python 3.12+ ---
-$PyExe = $null; $PyArgs = @()
-$candidates = @(
-    @{ Exe = 'py';      Args = @('-3.13') },
-    @{ Exe = 'py';      Args = @('-3.12') },
-    @{ Exe = 'python';  Args = @() },
-    @{ Exe = 'python3'; Args = @() }
-)
-foreach ($c in $candidates) {
-    if (-not (Get-Command $c.Exe -ErrorAction SilentlyContinue)) { continue }
-    & $c.Exe @($c.Args) -c 'import sys; sys.exit(0 if sys.version_info >= (3, 12) else 1)' 2>$null
-    if ($LASTEXITCODE -eq 0) { $PyExe = $c.Exe; $PyArgs = $c.Args; break }
+Step "Controllo prerequisiti (Python 3.11+, npm)"
+$py = $null
+foreach ($cand in @("python", "py")) {
+  try {
+    $v = & $cand --version 2>$null
+    if ($LASTEXITCODE -eq 0 -and $v -match "3\.(1[1-9]|[2-9]\d)") { $py = $cand; break }
+  } catch {}
 }
-if (-not $PyExe) { Die "serve Python 3.12 o piu' recente. Installalo con: winget install Python.Python.3.12 (poi riapri PowerShell)." }
-& $PyExe @PyArgs -c 'import venv, ensurepip' 2>$null
-if ($LASTEXITCODE -ne 0) { Die "manca il modulo venv: reinstalla Python da python.org con l'opzione pip e venv." }
+if (-not $py) { Die "Python 3.11+ non trovato. Scaricalo da https://www.python.org/downloads/ (spunta 'Add to PATH') e rilancia." }
+try { $npmv = (& npm --version) } catch { Die "npm non trovato. Installa Node.js LTS da https://nodejs.org/ e rilancia." }
+Ok "Python: $(& $py --version), npm: $npmv"
 
-# --- Node.js 18+ ---
-if (-not (Get-Command npm.cmd -ErrorAction SilentlyContinue)) { Die "serve Node.js 18+ con npm. Installalo con: winget install OpenJS.NodeJS.LTS (poi riapri PowerShell)." }
+$Home_ = Join-Path $env:USERPROFILE ".instinctt"
+$Src = Join-Path $Home_ "src"
+$Venv = Join-Path $Home_ "venv"
+$Dist = Join-Path $Home_ "dist"
+$Bin = Join-Path $Home_ "bin"
+New-Item -ItemType Directory -Force -Path $Src, $Dist, $Bin | Out-Null
 
-New-Item -ItemType Directory -Force -Path $Root | Out-Null
-$Src = Join-Path $Root 'src'
-
-# --- codice ---
+Step "Scarico il codice (federicotaar/instinctt, ramo main)"
 if ($env:INSTINCTT_SRC) {
-    # Solo per i test: usa una copia locale invece di scaricare.
-    Write-Host "==> Uso il codice locale ($env:INSTINCTT_SRC)"
-    if (Test-Path $Src) { Remove-Item -Recurse -Force $Src }
-    New-Item -ItemType Directory -Force -Path $Src | Out-Null
-    Copy-Item -Recurse -Force (Join-Path $env:INSTINCTT_SRC '*') $Src
+  Info "INSTINCTT_SRC impostato: copia locale da $env:INSTINCTT_SRC"
+  Remove-Item -Recurse -Force $Src -ErrorAction SilentlyContinue
+  Copy-Item -Recurse -Force $env:INSTINCTT_SRC $Src
 } else {
-    Write-Host "==> Scarico il codice ($Repo, ramo $Branch)"
-    $Zip = Join-Path $Root 'src.zip'
-    $Tmp = Join-Path $Root 'src.new'
-    if (Test-Path $Tmp) { Remove-Item -Recurse -Force $Tmp }
-    Invoke-WebRequest -UseBasicParsing -Uri "https://github.com/$Repo/archive/refs/heads/$Branch.zip" -OutFile $Zip
-    Expand-Archive -Path $Zip -DestinationPath $Tmp -Force
-    Remove-Item -Force $Zip
-    $Inner = Get-ChildItem $Tmp | Select-Object -First 1
-    if (Test-Path $Src) { Remove-Item -Recurse -Force $Src }
-    Move-Item $Inner.FullName $Src
-    Remove-Item -Recurse -Force $Tmp
+  $zip = Join-Path $env:TEMP ("instinctt-" + [guid]::NewGuid().ToString() + ".zip")
+  $url = "https://codeload.github.com/federicotaar/instinctt/zip/refs/heads/main"
+  Info "scarico da $url"
+  Invoke-WebRequest -Uri $url -OutFile $zip
+  $tmp = Join-Path $env:TEMP ("instinctt-extract-" + [guid]::NewGuid().ToString())
+  Expand-Archive -Path $zip -DestinationPath $tmp -Force
+  Remove-Item -Recurse -Force $Src -ErrorAction SilentlyContinue
+  Copy-Item -Recurse -Force (Join-Path $tmp "instinctt-main") $Src
+  Remove-Item -Force $zip; Remove-Item -Recurse -Force $tmp
+}
+Ok "codice pronto"
+
+Step "Ambiente Python e dipendenze"
+if (-not (Test-Path (Join-Path $Venv "Scripts\python.exe"))) {
+  Info "creo l'ambiente virtuale ..."
+  & $py -m venv $Venv
+}
+$Pip = Join-Path $Venv "Scripts\pip.exe"
+& $Pip install -q --upgrade pip
+Info "installo il backend (ci puo' richiedere un minuto) ..."
+& $Pip install -q (Join-Path $Src "backend")
+Ok "backend installato"
+
+Step "Dashboard (npm, ci puo' richiedere qualche minuto)"
+Push-Location (Join-Path $Src "frontend")
+Info "npm ci ..."
+& npm ci --silent
+Info "npm build ..."
+& npm run build --silent
+Pop-Location
+Remove-Item -Recurse -Force $Dist -ErrorAction SilentlyContinue
+Copy-Item -Recurse -Force (Join-Path $Src "frontend\dist") $Dist
+Ok "dashboard compilata"
+
+Step "Comando 'instinctt'"
+$pyExe = (Join-Path $Venv "Scripts\python.exe").Replace("\", "\\")
+$launcher = "@echo off`r`n`"$pyExe`" -m app.service %*`r`n"
+Set-Content -Path (Join-Path $Bin "instinctt.cmd") -Value $launcher -NoNewline
+Ok "comando creato in $Bin"
+
+$uPath = [Environment]::GetEnvironmentVariable("Path", "User")
+if ($uPath -notlike "*$Bin*") {
+  [Environment]::SetEnvironmentVariable("Path", "$uPath;$Bin", "User")
+  Warn "$Bin aggiunto al PATH utente: apri un NUOVO terminale per usare 'instinctt'."
 }
 
-# --- ambiente Python ---
-Write-Host '==> Ambiente Python e dipendenze'
-$Venv = Join-Path $Root 'venv'
-if (-not (Test-Path (Join-Path $Venv 'Scripts\python.exe'))) {
-    & $PyExe @PyArgs -m venv $Venv
-    if ($LASTEXITCODE -ne 0) { Die 'creazione del venv fallita.' }
-}
-$VPy = Join-Path $Venv 'Scripts\python.exe'
-& $VPy -m pip install --quiet --upgrade pip
-if ($LASTEXITCODE -ne 0) { Die 'aggiornamento di pip fallito.' }
-& $VPy -m pip install --quiet (Join-Path $Src 'backend')
-if ($LASTEXITCODE -ne 0) { Die 'installazione delle dipendenze fallita.' }
-
-# --- dashboard ---
-Write-Host "==> Dashboard (npm, ci' puo' richiedere qualche minuto)"
-Push-Location (Join-Path $Src 'frontend')
-try {
-    & npm.cmd ci --no-audit --no-fund --loglevel=error
-    if ($LASTEXITCODE -ne 0) { Die 'npm ci fallito.' }
-    & npm.cmd run build --silent
-    if ($LASTEXITCODE -ne 0) { Die 'build della dashboard fallita.' }
-} finally { Pop-Location }
-
-# --- comando instinctt ---
-Write-Host "==> Comando 'instinctt'"
-New-Item -ItemType Directory -Force -Path $Bin | Out-Null
-$Main = Join-Path $Src 'backend\desktop_main.py'
-$Launcher = "@echo off`r`nrem Comando instinctt: start, stop, status, open, logs, enable, disable`r`n`"$VPy`" `"$Main`" service %*`r`n"
-[IO.File]::WriteAllText((Join-Path $Bin 'instinctt.cmd'), $Launcher, [Text.Encoding]::ASCII)
-
-$UserPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-if (-not $UserPath) { $UserPath = '' }
-if (($UserPath -split ';') -notcontains $Bin) {
-    [Environment]::SetEnvironmentVariable('Path', ($UserPath.TrimEnd(';') + ';' + $Bin).TrimStart(';'), 'User')
-    $PathNote = "Ho aggiunto $Bin al PATH: apri una nuova finestra di PowerShell per usare 'instinctt'."
-}
-$env:Path = "$env:Path;$Bin"
-
-Write-Host ''
-Write-Host "Instinctt e' installato. Avvialo con:  instinctt open" -ForegroundColor Green
-if ($PathNote) { Write-Host $PathNote }
-Write-Host 'Altri comandi: instinctt start | stop | status | logs | enable (parte al login) | disable'
-Write-Host "Nota: su Windows e' provato solo dalla CI (runner Windows), non ancora su un PC vero."
+Write-Host ""
+Write-Host "  * Instinctt e' installato." -ForegroundColor Green
+Write-Host "    Avvialo con:  instinctt open" -ForegroundColor Green
+Write-Host "    Altri comandi: instinctt start | stop | status | logs | upgrade (si aggiorna da solo) | enable (parte all'avvio)" -ForegroundColor DarkGray
+Write-Host "    Nota: l'installazione da sorgente e' stata provata su Ubuntu; su Windows e' la via supportata ma meno testata." -ForegroundColor Yellow
+Write-Host ""
