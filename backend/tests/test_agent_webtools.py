@@ -135,7 +135,7 @@ def test_fetch_url_too_many_redirects(ctx, monkeypatch):
 
 
 def test_fetch_url_byte_cap(ctx, monkeypatch):
-    """Il tetto ai byte e' applicato in streaming dentro _request_once."""
+    """Oltre il tetto byte la pagina viene troncata, non buttata via."""
     import http.client
 
     class _Resp:
@@ -154,6 +154,9 @@ def test_fetch_url_byte_cap(ctx, monkeypatch):
         def putrequest(self, *a, **k):
             pass
 
+        def putheader(self, *a, **k):
+            pass
+
         def endheaders(self):
             pass
 
@@ -166,7 +169,116 @@ def test_fetch_url_byte_cap(ctx, monkeypatch):
     monkeypatch.setattr("socket.create_connection",
                         lambda *a, **k: __import__("socket").socket())
     out = TOOLS_BY_NAME["fetch_url"].run({"url": "http://esempio.it"}, ctx)
-    assert "oltre il limite" in out
+    assert "pagina troncata" in out and "errore" not in out
+
+
+# --- fetch_url end-to-end: server HTTP vero, rete vera su loopback ------------
+# Il guard SSRF (_validated_ips) e' l'UNICA parte sostituita: tutto il resto
+# del percorso (socket pinnata, putrequest/putheader, parsing risposta,
+# redirect, limiti) e' quello vero. Un bug nel codice di trasporto — come il
+# putrequest(headers=...) rotto fino al 1 dic 2026 — qui esplode subito.
+
+@pytest.fixture()
+def http_server():
+    import http.server
+    import threading
+
+    class _Handler(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def _send(self, status, body, ctype="text/html; charset=utf-8",
+                  extra=None):
+            self.send_response(status)
+            if ctype:
+                self.send_header("Content-Type", ctype)
+            for k, v in (extra or {}).items():
+                self.send_header(k, v)
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_GET(self):
+            if self.path == "/pagina":
+                self._send(200, (b"<html><head><style>x{}</style></head><body>"
+                                 b"<h1>Titolo vero</h1><p>Testo servito davvero</p>"
+                                 b"<script>evil()</script></body></html>"))
+            elif self.path == "/latin1":
+                self._send(200, "<p>citt\xe0 pi\xf9 bella</p>".encode("latin-1"),
+                           ctype="text/html; charset=iso-8859-1")
+            elif self.path == "/via":
+                self._send(301, b"", ctype=None,
+                           extra={"Location": "/pagina"})
+            elif self.path == "/grossa":
+                self._send(200, b"y" * 300_000, ctype="text/plain")
+            elif self.path == "/binario":
+                self._send(200, b"\x89PNG\r\n", ctype="image/png")
+            else:
+                self._send(404, b"non c'e'")
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), _Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield server
+    server.shutdown()
+
+
+def _open_to_loopback(monkeypatch, server):
+    """Finge che ogni host risolva al server di test su loopback: il resto
+    del codice di trasporto resta quello di produzione."""
+    monkeypatch.setattr("app.agent.tools._validated_ips",
+                        lambda host, port=0: ["127.0.0.1"])
+
+
+def test_fetch_url_e2e_real_http(ctx, monkeypatch, http_server):
+    _open_to_loopback(monkeypatch, http_server)
+    port = http_server.server_address[1]
+    out = TOOLS_BY_NAME["fetch_url"].run(
+        {"url": f"http://esempio.it:{port}/pagina"}, ctx)
+    assert "Titolo vero" in out and "Testo servito davvero" in out
+    assert "evil()" not in out
+    assert "fonte esterna" in out
+
+
+def test_fetch_url_e2e_charset_dichiarato(ctx, monkeypatch, http_server):
+    _open_to_loopback(monkeypatch, http_server)
+    port = http_server.server_address[1]
+    out = TOOLS_BY_NAME["fetch_url"].run(
+        {"url": f"http://esempio.it:{port}/latin1"}, ctx)
+    assert "citt\u00e0 pi\u00f9 bella" in out
+
+
+def test_fetch_url_e2e_redirect_reale(ctx, monkeypatch, http_server):
+    _open_to_loopback(monkeypatch, http_server)
+    port = http_server.server_address[1]
+    out = TOOLS_BY_NAME["fetch_url"].run(
+        {"url": f"http://esempio.it:{port}/via"}, ctx)
+    assert "Titolo vero" in out
+
+
+def test_fetch_url_e2e_404(ctx, monkeypatch, http_server):
+    _open_to_loopback(monkeypatch, http_server)
+    port = http_server.server_address[1]
+    out = TOOLS_BY_NAME["fetch_url"].run(
+        {"url": f"http://esempio.it:{port}/manca"}, ctx)
+    assert "HTTP 404" in out
+
+
+def test_fetch_url_e2e_tetto_byte_reale(ctx, monkeypatch, http_server):
+    _open_to_loopback(monkeypatch, http_server)
+    port = http_server.server_address[1]
+    out = TOOLS_BY_NAME["fetch_url"].run(
+        {"url": f"http://esempio.it:{port}/grossa"}, ctx)
+    assert "pagina troncata" in out
+    assert "errore" not in out
+    assert len(out) < 10_000  # il modello riceve comunque un testo compatto
+
+
+def test_fetch_url_e2e_contenuto_non_testuale(ctx, monkeypatch, http_server):
+    _open_to_loopback(monkeypatch, http_server)
+    port = http_server.server_address[1]
+    out = TOOLS_BY_NAME["fetch_url"].run(
+        {"url": f"http://esempio.it:{port}/binario"}, ctx)
+    assert "non testuale" in out
 
 
 # --- pinning anti DNS-rebinding ---------------------------------------------
