@@ -240,11 +240,14 @@ def pending() -> list[dict]:
 
 
 def mark(item_id: int, status: str, note: str = "", now: float | None = None) -> None:
+    # sent_at solo per gli invii veri: su annullate/fallite restava un orario
+    # falso che faceva sembrare la mail partita.
+    sent_at = (time.time() if now is None else now) if status == "sent" else None
     with _LOCK:
         db = _db()
         try:
             db.execute("UPDATE outbox SET status=?, note=?, sent_at=? WHERE id=?",
-                       (status, note[:300], time.time() if now is None else now, item_id))
+                       (status, note[:300], sent_at, item_id))
             db.commit()
         finally:
             db.close()
