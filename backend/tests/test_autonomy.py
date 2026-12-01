@@ -179,6 +179,21 @@ def test_decision_due_only_in_autonomous(ws):
     assert not a.decision_due(1, 99999.0)
 
 
+def test_decision_due_survives_corrupt_kv(ws):
+    a.kv_set("last_decision", "non-un-numero")
+    assert not a.decision_due(1, 5000.0)       # valore corrotto: riparte da adesso
+    assert a.kv_get("last_decision") == "5000.0"
+    a.kv_set("last_decision", str(5000.0 - 31 * 60))
+    assert a.decision_due(2, 5000.0)           # poi torna a funzionare
+
+
+def test_decision_task_survives_corrupt_kv(ws):
+    a.kv_set("last_decision", "xyz")
+    task = a.decision_task(now=7777.0)         # niente ValueError
+    assert "Giro autonomo" in task
+    assert a.kv_get("last_decision") == "7777.0"
+
+
 def test_decision_task_updates_last_decision(ws):
     task = a.decision_task(now=7777.0)
     assert "Giro autonomo" in task
