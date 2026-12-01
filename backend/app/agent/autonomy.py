@@ -284,6 +284,17 @@ def kv_set(key: str, value: str) -> None:
             db.close()
 
 
+def _kv_float(key: str) -> float | None:
+    """Numero salvato in kv; None se assente o corrotto (mai eccezioni)."""
+    raw = kv_get(key, "")
+    if not raw:
+        return None
+    try:
+        return float(raw)
+    except (TypeError, ValueError):
+        return None
+
+
 # --- il proattivo che decide da solo ------------------------------------------
 
 NOTHING = "NIENTE"
@@ -296,17 +307,17 @@ def decision_due(tick: int, now: float | None = None) -> bool:
     if cfg.mode != "autonomous" or cfg.decide_interval_minutes <= 0 or _WORKSPACE is None:
         return False
     now = time.time() if now is None else now
-    raw = kv_get("last_decision", "")
-    if not raw:  # primo avvio: il primo giro tra un intervallo, non subito
+    last = _kv_float("last_decision")
+    if last is None:  # primo avvio o valore corrotto: il primo giro tra un intervallo
         kv_set("last_decision", str(now))
         return False
-    return now - float(raw) >= cfg.decide_interval_minutes * 60
+    return now - last >= cfg.decide_interval_minutes * 60
 
 
 def decision_task(now: float | None = None) -> str:
     """Il compito che Instinctt si da' da solo a ogni giro."""
     now = time.time() if now is None else now
-    last = float(kv_get("last_decision", "0") or 0)
+    last = _kv_float("last_decision") or 0
     since = int(last) if last else int(now - 24 * 3600)
     kv_set("last_decision", str(now))
     return (
