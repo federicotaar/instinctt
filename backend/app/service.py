@@ -32,6 +32,7 @@ HELP = """Uso: instinctt <comando>
   status     dice se e' attivo, dove e' la dashboard e se parte al login
   open       apre la dashboard nel browser (avvia il servizio se serve)
   logs       ultime righe del registro
+  upgrade    aggiorna il codice all'ultima versione da GitHub e riavvia
   enable     parte da solo al login (e lo avvia ora)
   disable    non parte piu' al login (non lo ferma)
 """
@@ -357,12 +358,20 @@ COMMANDS = {"start": cmd_start, "stop": cmd_stop, "status": cmd_status, "open": 
             "logs": cmd_logs, "enable": cmd_enable, "disable": cmd_disable}
 
 
+def cmd_upgrade() -> str:
+    from . import upgrade
+    return upgrade.cmd_upgrade()
+
+
 def main(argv: list[str]) -> int:
     """Ritorna il codice di uscita. `run` e' gestito dal chiamante (avvia il server in primo piano)."""
     if not argv or argv[0] in ("-h", "--help", "help"):
         print(HELP)
         return 0
     cmd = argv[0]
+    if cmd == "upgrade":
+        out = cmd_upgrade()
+        return 1 if out.startswith("errore") else 0
     if cmd == "restart":
         print(cmd_stop())
         print(cmd_start())
