@@ -4,6 +4,8 @@ Modifiche rilevanti di ATLAS, dalle piu recenti.
 
 ## Non rilasciato
 
+- GitHub: chiude issue (`close_issue`, con motivo facoltativo completed/not_planned) e aggiunge etichette a issue e PR (`label_issue`). Entrambe restano azioni che chiedono conferma, come l'apertura di issue. Test dedicati; provato solo con risposte simulate.
+
 - Connettori, secondo giro: Spotify controlla la riproduzione (`play`, `next_track`, `previous_track`, `volume`, serve Premium); Slack legge le discussioni (`thread`) e risponde dentro (`reply_thread`); Classroom mostra i materiali dei corsi (`classroom_materials`); Drive carica file di testo veri con upload multipart (`drive_upload`, con link pronto: il trasporto HTTP ora sa inviare corpi grezzi, provato end-to-end con un server reale su loopback). In modalita' autonoma partono da sole `play`/`next_track`/`previous_track`, `reply_thread` e `drive_upload` (azioni additive, come creare un Doc); il volume resta dietro conferma. Test dedicati per ogni azione; provato solo con risposte simulate, nessun account reale collegato.
 
 - Connettori, potenziamento: Google impara a modificare ed eliminare eventi di Calendar (`calendar_update`, `calendar_delete`), completare attivita' di Tasks (`tasks_complete`), creare un Google Doc con un testo (`docs_create`, con link pronto) e leggere gli annunci di Classroom (`classroom_announcements`); GitHub apre issue (`create_issue`). In modalita' autonoma puo' usare da solo solo `docs_create` e `tasks_complete`; modifiche/eliminazioni di eventi e apertura di issue restano dietro conferma. Il giro autonomo ora sa lasciarti i contenuti lunghi in un Doc con il link invece di un muro di testo. Test dedicati per ogni azione; provato solo con risposte simulate, nessun account reale collegato.
