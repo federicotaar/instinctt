@@ -54,6 +54,19 @@ def test_github_list_issues_skips_prs_and_uses_bearer():
     assert headers["Authorization"] == "Bearer ghp_secret"
 
 
+def test_github_create_issue():
+    http = FakeHttp({"/issues": (200, {"number": 7, "html_url": "https://gh/7"})})
+    gh = get_connector("github")
+    with pytest.raises(ConnectorError, match="connector_write"):
+        gh.call("create_issue", {"repo": "fed/inst", "title": "bug"}, env=ENV, http=http)
+    out = gh.call("create_issue", {"repo": "fed/inst", "title": "bug", "body": "passi"},
+                  env=ENV, http=http, allow_write=True)
+    assert out == {"numero": 7, "url": "https://gh/7"}
+    m, url, _, body = http.calls[0]
+    assert m == "POST" and url.endswith("/repos/fed/inst/issues")
+    assert body == {"title": "bug", "body": "passi"}
+
+
 def test_arguments_are_validated_against_path_injection():
     with pytest.raises(ConnectorError):
         get_connector("github").call("list_issues", {"repo": "a/b/../../x"}, env=ENV,
