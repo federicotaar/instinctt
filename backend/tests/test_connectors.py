@@ -67,6 +67,31 @@ def test_github_create_issue():
     assert body == {"title": "bug", "body": "passi"}
 
 
+def test_github_close_and_label_issue():
+    http = FakeHttp({"/issues/7/labels": (200, [{"name": "bug"}, {"name": "scuola"}]),
+                     "/issues/7": (200, {"number": 7, "state": "closed",
+                                         "html_url": "https://gh/i/7"})})
+    gh = get_connector("github")
+    with pytest.raises(ConnectorError, match="connector_write"):
+        gh.call("close_issue", {"repo": "fed/inst", "number": 7}, env=ENV, http=http)
+    out = gh.call("close_issue", {"repo": "fed/inst", "number": 7,
+                                  "reason": "completed"}, env=ENV, http=http, allow_write=True)
+    assert out == {"chiusa": True, "numero": 7, "url": "https://gh/i/7"}
+    method, url, _, body = http.calls[-1]
+    assert method == "PATCH" and url.endswith("/issues/7")
+    assert body == {"state": "closed", "state_reason": "completed"}
+    out = gh.call("label_issue", {"repo": "fed/inst", "number": 7,
+                                  "labels": "bug, scuola"}, env=ENV, http=http, allow_write=True)
+    assert out == {"etichette": ["bug", "scuola"]}
+    assert http.calls[-1][3] == {"labels": ["bug", "scuola"]}
+    with pytest.raises(ConnectorError, match="label"):
+        gh.call("label_issue", {"repo": "fed/inst", "number": 7, "labels": "x; rm -rf"},
+                env=ENV, http=http, allow_write=True)
+    with pytest.raises(ConnectorError, match="reason"):
+        gh.call("close_issue", {"repo": "fed/inst", "number": 7, "reason": "boh"},
+                env=ENV, http=http, allow_write=True)
+
+
 def test_arguments_are_validated_against_path_injection():
     with pytest.raises(ConnectorError):
         get_connector("github").call("list_issues", {"repo": "a/b/../../x"}, env=ENV,
