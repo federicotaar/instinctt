@@ -11,12 +11,12 @@ conferma**, anche in modalita' yolo. Solo piani gratuiti: nessun servizio a paga
 | --- | --- | --- | --- |
 | GitHub | `ATLAS_GITHUB_TOKEN` (token personale) | issue e PR aperte di un repo | commento su issue/PR, aprire una issue |
 | Home Assistant | `ATLAS_HOMEASSISTANT_TOKEN` (token a lunga durata) e `ATLAS_HOMEASSISTANT_URL` (default `http://homeassistant.local:8123`) | stati delle entita' | chiamata di un servizio (es. `light.turn_on`) |
-| Slack | `ATLAS_SLACK_TOKEN` (bot token) | canali, ultimi messaggi | pubblicare un messaggio |
+| Slack | `ATLAS_SLACK_TOKEN` (bot token) | canali, ultimi messaggi, risposte di una discussione | pubblicare un messaggio, rispondere in una discussione |
 | Notion | `ATLAS_NOTION_TOKEN` (integrazione interna) | ricerca nelle pagine condivise con l'integrazione | commento su una pagina |
 | Linear | `ATLAS_LINEAR_TOKEN` (chiave personale) | ultime issue | commento su una issue |
-| Google | `ATLAS_GOOGLE_TOKEN` (access token OAuth, dura circa 1 ora) oppure `ATLAS_GOOGLE_CLIENT_ID` + `ATLAS_GOOGLE_CLIENT_SECRET` + `ATLAS_GOOGLE_REFRESH_TOKEN` (rinnovo automatico) | Calendar (prossimi eventi), Drive (ricerca per nome), Docs (testo), Sheets (intervalli), Tasks, Classroom (corsi, compiti e annunci) | creare, modificare ed eliminare eventi di Calendar, aggiungere e completare attivita' in Tasks, creare un Google Doc |
+| Google | `ATLAS_GOOGLE_TOKEN` (access token OAuth, dura circa 1 ora) oppure `ATLAS_GOOGLE_CLIENT_ID` + `ATLAS_GOOGLE_CLIENT_SECRET` + `ATLAS_GOOGLE_REFRESH_TOKEN` (rinnovo automatico) | Calendar (prossimi eventi), Drive (ricerca per nome), Docs (testo), Sheets (intervalli), Tasks, Classroom (corsi, compiti, annunci e materiali) | creare, modificare ed eliminare eventi di Calendar, aggiungere e completare attivita' in Tasks, creare un Google Doc, caricare un file di testo su Drive |
 | Discord | `ATLAS_DISCORD_TOKEN` (bot token del tuo bot) | canali di un server, ultimi messaggi | scrivere un messaggio |
-| Spotify | `ATLAS_SPOTIFY_TOKEN` (access token) | brano in riproduzione, brani piu' ascoltati | pausa (serve Spotify Premium) |
+| Spotify | `ATLAS_SPOTIFY_TOKEN` (access token) | brano in riproduzione, brani piu' ascoltati | pausa, riprendi, brano avanti/indietro, volume (serve Spotify Premium) |
 | Dropbox | `ATLAS_DROPBOX_TOKEN` (token della tua app) | elenco cartelle, ricerca per nome | creare una cartella |
 | Cartelle autorizzate (`folders`) | `ATLAS_GRANTED_FOLDERS`: percorsi assoluti separati da `:` (Linux/Mac) o `;` (Windows) | elenco e lettura di file di testo solo dentro quelle cartelle | scrittura di un file di testo dentro quelle cartelle |
 | Browser locale (`browser`) | `ATLAS_BROWSER=1`, piu' `pip install playwright` e `playwright install chromium` | testo, link e screenshot letto dal modello vision (`page_look`) di pagine web pubbliche (JavaScript eseguito) | nessuna: niente click, moduli o login |
