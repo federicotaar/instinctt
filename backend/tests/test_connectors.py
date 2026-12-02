@@ -76,6 +76,89 @@ def test_arguments_are_validated_against_path_injection():
                                             env=ENV, http=FakeHttp({}))
 
 
+def test_spotify_player_controls():
+    http = FakeHttp({"/me/player": (204, None)})
+    sp = get_connector("spotify")
+    with pytest.raises(ConnectorError, match="connector_write"):
+        sp.call("play", {}, env=ENV, http=http)
+    assert sp.call("play", {}, env=ENV, http=http, allow_write=True) ==         {"riproduzione_avviata": True}
+    assert sp.call("next_track", {}, env=ENV, http=http, allow_write=True) ==         {"brano_successivo": True}
+    assert sp.call("previous_track", {}, env=ENV, http=http, allow_write=True) ==         {"brano_precedente": True}
+    methods = {(m, url.rsplit("/", 1)[-1]) for m, url, _, _ in http.calls}
+    assert ("PUT", "play") in methods and ("POST", "next") in methods
+    assert ("POST", "previous") in methods
+
+
+def test_spotify_volume_validates_range():
+    http = FakeHttp({"/me/player": (204, None)})
+    sp = get_connector("spotify")
+    assert sp.call("volume", {"percent": 40}, env=ENV, http=http, allow_write=True) ==         {"volume": 40}
+    assert "volume_percent=40" in http.calls[-1][1]
+    for bad in ("-5", "101", "abc", "1;DROP"):
+        with pytest.raises(ConnectorError, match="percent"):
+            sp.call("volume", {"percent": bad}, env=ENV, http=http, allow_write=True)
+
+
+def test_slack_thread_read_and_reply():
+    http = FakeHttp({"conversations.replies": (200, {"ok": True, "messages": [
+                        {"user": "U1", "text": "radice", "ts": "1700000000.000001"},
+                        {"user": "U2", "text": "risposta", "ts": "1700000001.000002"}]}),
+                     "chat.postMessage": (200, {"ok": True, "ts": "1700000002.000003"})})
+    sl = get_connector("slack")
+    out = sl.call("thread", {"channel": "C123ABC", "thread_ts": "1700000000.000001"},
+                  env=ENV, http=http)
+    assert [m["utente"] for m in out] == ["U1", "U2"]
+    with pytest.raises(ConnectorError, match="connector_write"):
+        sl.call("reply_thread", {"channel": "C123ABC", "thread_ts": "1700000000.000001",
+                                 "text": "ciao"}, env=ENV, http=http)
+    out = sl.call("reply_thread", {"channel": "C123ABC", "thread_ts": "1700000000.000001",
+                                   "text": "ciao"}, env=ENV, http=http, allow_write=True)
+    assert out["thread_ts"] == "1700000000.000001"
+    body = http.calls[-1][3]
+    assert body["thread_ts"] == "1700000000.000001" and body["text"] == "ciao"
+    with pytest.raises(ConnectorError, match="thread_ts"):
+        sl.call("thread", {"channel": "C123ABC", "thread_ts": "non-un-ts"},
+                env=ENV, http=http)
+
+
+def test_urllib_transport_posts_raw_bytes():
+    """Trasporto reale su loopback: il corpo bytes (multipart Drive) arriva
+    com'e', con il Content-Type impostato dal chiamante."""
+    import http.server
+    import threading
+
+    from app.connectors.base import urllib_transport
+
+    seen = {}
+
+    class _H(http.server.BaseHTTPRequestHandler):
+        def log_message(self, *a):
+            pass
+
+        def do_POST(self):
+            seen["ctype"] = self.headers.get("Content-Type")
+            seen["body"] = self.rfile.read(int(self.headers.get("Content-Length", 0)))
+            payload = b'{"ok": true}'
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+
+    server = http.server.HTTPServer(("127.0.0.1", 0), _H)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    try:
+        port = server.server_address[1]
+        raw = b"--abc\r\nContent-Type: text/plain\r\n\r\nciao \xe2\x82\xac\r\n--abc--\r\n"
+        st, body = urllib_transport("POST", f"http://127.0.0.1:{port}/upload",
+                                    {"Content-Type": 'multipart/related; boundary="abc"'}, raw)
+        assert st == 200 and body == {"ok": True}
+        assert seen["body"] == raw
+        assert seen["ctype"] == 'multipart/related; boundary="abc"'
+    finally:
+        server.shutdown()
+
+
 def test_read_write_separation():
     ha = get_connector("homeassistant")
     with pytest.raises(ConnectorError, match="scrittura"):
