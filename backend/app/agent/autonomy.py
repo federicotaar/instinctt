@@ -39,6 +39,8 @@ AUTONOMOUS_WRITES = {
     ("slack", "post_message"), ("discord", "post_message"),
     ("github", "comment"), ("linear", "comment"), ("notion", "comment"),
     ("dropbox", "create_folder"), ("spotify", "pause"),
+    ("spotify", "play"), ("spotify", "next_track"), ("spotify", "previous_track"),
+    ("slack", "reply_thread"), ("google", "drive_upload"),
 }
 # In modalita' off queste azioni sono negate anche su conferma.
 SEND_ACTIONS = {("google", "gmail_send"), ("slack", "post_message"),
