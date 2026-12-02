@@ -125,6 +125,46 @@ def test_refresh_token_flow():
         G.call("tasks_list", {}, env=env, http=bad)
 
 
+def test_classroom_materials():
+    http = FakeHttp({"/courseWorkMaterials": (200, {"courseWorkMaterial": [
+        {"id": "m1", "title": "Slide reti", "state": "PUBLISHED",
+         "alternateLink": "https://classroom/m1"}]})})
+    out = G.call("classroom_materials", {"course_id": "c1"}, env=ENV, http=http)
+    assert out == [{"id": "m1", "titolo": "Slide reti", "stato": "PUBLISHED",
+                    "link": "https://classroom/m1"}]
+    assert "courses/c1/courseWorkMaterials" in http.calls[0][1]
+
+
+def test_drive_upload_builds_multipart_body():
+    http = FakeHttp({"upload/drive": (200, {"id": "f1", "name": "note.md",
+                                            "webViewLink": "https://d/f1"})})
+    args = {"name": "note.md", "content": "citta' piu' bella", "mime": "text/markdown"}
+    with pytest.raises(ConnectorError, match="connector_write"):
+        G.call("drive_upload", args, env=ENV, http=http)
+    out = G.call("drive_upload", args, env=ENV, http=http, allow_write=True)
+    assert out == {"caricato": True, "id": "f1", "nome": "note.md", "link": "https://d/f1"}
+    method, url, headers, body = http.calls[-1]
+    assert method == "POST" and "uploadType=multipart" in url
+    ctype = headers["Content-Type"]
+    assert ctype.startswith("multipart/related; boundary=")
+    boundary = ctype.split('boundary="')[1].rstrip('"').encode()
+    assert isinstance(body, bytes)
+    parts = body.split(b"--" + boundary)
+    assert any(b"application/json" in part and b'"name": "note.md"' in part for part in parts)
+    assert any(b"text/markdown" in part and "citta' piu' bella".encode() in part
+               for part in parts)
+
+
+def test_drive_upload_validates_name_and_mime():
+    http = FakeHttp({"upload/drive": (200, {})})
+    with pytest.raises(ConnectorError, match="name"):
+        G.call("drive_upload", {"name": "///", "content": "x"}, env=ENV, http=http,
+               allow_write=True)
+    with pytest.raises(ConnectorError, match="mime"):
+        G.call("drive_upload", {"name": "a.txt", "content": "x", "mime": "bad"},
+               env=ENV, http=http, allow_write=True)
+
+
 def test_not_configured():
     assert not G.configured({})
     with pytest.raises(ConnectorError, match="ATLAS_GOOGLE_TOKEN"):
