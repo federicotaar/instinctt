@@ -32,6 +32,45 @@ def test_calendar_create_is_write_only_and_validates():
         G.call("calendar_create", {**args, "start": "domani"}, env=ENV, http=http, allow_write=True)
 
 
+def test_calendar_update_and_delete():
+    upd = FakeHttp({"/events/": (200, {"id": "e1", "htmlLink": "https://cal/e1"})})
+    out = G.call("calendar_update", {"event_id": "evento123", "summary": "Nuovo titolo"},
+                 env=ENV, http=upd, allow_write=True)
+    assert out["aggiornato"] and out["link"] == "https://cal/e1"
+    m, url, _, body = upd.calls[0]
+    assert m == "PATCH" and url.endswith("/events/evento123")
+    assert body == {"summary": "Nuovo titolo"}
+    out = G.call("calendar_update", {"event_id": "evento123", "start": "2026-12-03T09:00:00+01:00",
+                                     "end": "2026-12-03"},
+                 env=ENV, http=upd, allow_write=True)
+    assert upd.calls[-1][3] == {"start": {"dateTime": "2026-12-03T09:00:00+01:00"},
+                                "end": {"date": "2026-12-03"}}
+    with pytest.raises(ConnectorError, match="niente da aggiornare"):
+        G.call("calendar_update", {"event_id": "evento123"}, env=ENV, http=upd, allow_write=True)
+    with pytest.raises(ConnectorError):
+        G.call("calendar_update", {"event_id": "evento123", "start": "domani"},
+               env=ENV, http=upd, allow_write=True)
+    dele = FakeHttp({"/events/": (204, None)})
+    with pytest.raises(ConnectorError, match="connector_write"):
+        G.call("calendar_delete", {"event_id": "evento123"}, env=ENV, http=dele)
+    out = G.call("calendar_delete", {"event_id": "evento123"}, env=ENV, http=dele,
+                 allow_write=True)
+    assert out == {"eliminato": True, "id": "evento123"}
+    assert dele.calls[0][0] == "DELETE"
+
+
+def test_docs_create_two_steps():
+    http = FakeHttp({"documents": (200, {"documentId": "docnuovo123"})})
+    with pytest.raises(ConnectorError, match="connector_write"):
+        G.call("docs_create", {"title": "Riassunto", "text": "testo"}, env=ENV, http=http)
+    out = G.call("docs_create", {"title": "Riassunto", "text": "capitolo uno"},
+                 env=ENV, http=http, allow_write=True)
+    assert out["link"] == "https://docs.google.com/document/d/docnuovo123/edit"
+    assert http.calls[0][0] == "POST" and http.calls[0][3] == {"title": "Riassunto"}
+    assert http.calls[1][1].endswith("/documents/docnuovo123:batchUpdate")
+    assert http.calls[1][3]["requests"][0]["insertText"]["text"] == "capitolo uno"
+
+
 def test_drive_search_escapes_quotes():
     http = FakeHttp({"/drive/v3/files": (200, {"files": [{"id": "f1", "name": "Appunti"}]})})
     out = G.call("drive_search", {"query": "a' or '1'='1"}, env=ENV, http=http)
@@ -61,6 +100,15 @@ def test_tasks_and_classroom():
     out = G.call("tasks_add", {"title": "x", "due": "2026-12-05"}, env=ENV,
                  http=FakeHttp({"/tasks/v1/": (200, {"id": "n"})}), allow_write=True)
     assert out["creato"]
+    done = FakeHttp({"/tasks/": (200, {"id": "t1"})})
+    out = G.call("tasks_complete", {"task_id": "task12345"}, env=ENV, http=done, allow_write=True)
+    assert out["completata"]
+    assert done.calls[0][0] == "PATCH" and done.calls[0][3] == {"status": "completed"}
+    ann = FakeHttp({"/announcements": (200, {"announcements": [
+        {"id": "a1", "text": "Verifica lunedi", "creationTime": "2026-12-01T08:00:00Z",
+         "alternateLink": "https://classroom/a1"}]})})
+    out = G.call("classroom_announcements", {"course_id": "9"}, env=ENV, http=ann)
+    assert out[0]["testo"] == "Verifica lunedi" and out[0]["link"] == "https://classroom/a1"
 
 
 def test_refresh_token_flow():
