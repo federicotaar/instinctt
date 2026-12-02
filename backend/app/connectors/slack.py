@@ -20,7 +20,18 @@ class Slack(Connector):
                                write=True,
                                params={"channel": "id canale", "text": "testo"},
                                required=("channel", "text")),
+        "thread": Action("thread", "Risposte di una discussione",
+                         params={"channel": "id canale", "thread_ts": "ts del messaggio radice",
+                                 "limit": "max risposte"},
+                         required=("channel", "thread_ts")),
+        "reply_thread": Action("reply_thread", "Risponde dentro una discussione",
+                               write=True,
+                               params={"channel": "id canale", "thread_ts": "ts del messaggio radice",
+                                       "text": "testo"},
+                               required=("channel", "thread_ts", "text")),
     }
+
+    _TS = r"\d{1,20}\.\d{1,10}"
 
     def _run(self, action, args, token, http, env):
         h = {"Authorization": f"Bearer {token}"}
@@ -36,6 +47,19 @@ class Slack(Connector):
             r = self._slack_ok(st, body)
             return [{"utente": m.get("user"), "testo": m.get("text"), "ts": m.get("ts")}
                     for m in r.get("messages", [])]
+        if action == "thread":
+            ts = self.check(args["thread_ts"], self._TS, "thread_ts")
+            q = urlencode({"channel": channel, "ts": ts, "limit": self.limit(args)})
+            st, body = http("GET", f"https://slack.com/api/conversations.replies?{q}", h, None)
+            r = self._slack_ok(st, body)
+            return [{"utente": m.get("user"), "testo": m.get("text"), "ts": m.get("ts")}
+                    for m in r.get("messages", [])]
+        if action == "reply_thread":
+            ts = self.check(args["thread_ts"], self._TS, "thread_ts")
+            st, body = http("POST", "https://slack.com/api/chat.postMessage", h,
+                            {"channel": channel, "text": str(args["text"]), "thread_ts": ts})
+            r = self._slack_ok(st, body)
+            return {"ts": r.get("ts"), "channel": channel, "thread_ts": ts}
         st, body = http("POST", "https://slack.com/api/chat.postMessage", h,
                         {"channel": channel, "text": str(args["text"])})
         r = self._slack_ok(st, body)
