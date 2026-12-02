@@ -104,6 +104,12 @@ def test_write_allowed_without_confirm(ws):
     assert a.write_allowed_without_confirm("google", "gmail_send")
     assert a.write_allowed_without_confirm("google", "calendar_create")
     assert not a.write_allowed_without_confirm("google", "drive_delete")
+    assert a.write_allowed_without_confirm("google", "docs_create")
+    assert a.write_allowed_without_confirm("google", "tasks_complete")
+    # modifiche distruttive e issue pubbliche restano solo con conferma
+    assert not a.write_allowed_without_confirm("google", "calendar_delete")
+    assert not a.write_allowed_without_confirm("google", "calendar_update")
+    assert not a.write_allowed_without_confirm("github", "create_issue")
     a.set_mode("assist", "cli", ("cli",))
     assert not a.write_allowed_without_confirm("google", "gmail_send")
 
