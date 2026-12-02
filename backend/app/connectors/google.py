@@ -37,9 +37,23 @@ class Google(Connector):
             params={"summary": "titolo", "start": "inizio ISO 8601 (es. 2026-12-01T15:00:00+01:00)",
                     "end": "fine ISO 8601", "description": "descrizione (facoltativa)"},
             required=("summary", "start", "end")),
+        "calendar_update": Action(
+            "calendar_update", "Modifica un evento (titolo, orari o descrizione)", write=True,
+            params={"event_id": "id dell'evento", "summary": "nuovo titolo (facoltativo)",
+                    "start": "nuovo inizio ISO 8601 (facoltativo)",
+                    "end": "nuova fine ISO 8601 (facoltativo)",
+                    "description": "nuova descrizione (facoltativa)"},
+            required=("event_id",)),
+        "calendar_delete": Action(
+            "calendar_delete", "Elimina un evento dal calendario principale", write=True,
+            params={"event_id": "id dell'evento"}, required=("event_id",)),
         "drive_search": Action("drive_search", "Cerca file su Drive per nome",
                                params={"query": "testo nel nome", "limit": "max risultati"},
                                required=("query",)),
+        "docs_create": Action(
+            "docs_create", "Crea un Google Doc con un testo (riassunti, appunti...)", write=True,
+            params={"title": "titolo del documento", "text": "contenuto"},
+            required=("title", "text")),
         "docs_read": Action("docs_read", "Legge il testo di un Google Doc",
                             params={"doc_id": "id del documento"}, required=("doc_id",)),
         "sheets_read": Action("sheets_read", "Legge un intervallo di un foglio",
@@ -50,6 +64,12 @@ class Google(Connector):
         "tasks_add": Action("tasks_add", "Aggiunge un'attivita'", write=True,
                             params={"title": "titolo", "due": "scadenza AAAA-MM-GG (facoltativa)"},
                             required=("title",)),
+        "tasks_complete": Action("tasks_complete", "Segna un'attivita' come completata", write=True,
+                                 params={"task_id": "id dell'attivita'"}, required=("task_id",)),
+        "classroom_announcements": Action(
+            "classroom_announcements", "Annunci di un corso Classroom",
+            params={"course_id": "id corso", "limit": "max risultati"},
+            required=("course_id",)),
         "classroom_courses": Action("classroom_courses", "Corsi di Classroom attivi"),
         "classroom_coursework": Action("classroom_coursework", "Compiti di un corso",
                                        params={"course_id": "id corso", "limit": "max risultati"},
@@ -132,6 +152,49 @@ class Google(Connector):
                             h, ev)
             body = self.ok(st, body, "Calendar")
             return {"creato": True, "id": (body or {}).get("id"), "link": (body or {}).get("htmlLink")}
+        if action == "calendar_update":
+            eid = self.check(args["event_id"], _ID, "event_id")
+            patch: dict = {}
+            if args.get("summary"):
+                patch["summary"] = str(args["summary"])[:300]
+            if args.get("description"):
+                patch["description"] = str(args["description"])[:4000]
+            for field_name in ("start", "end"):
+                if args.get(field_name):
+                    value = self.check(args[field_name], _TIME, field_name)
+                    patch[field_name] = {("dateTime" if "T" in value else "date"): value}
+            if not patch:
+                raise ConnectorError("niente da aggiornare: passa almeno uno tra "
+                                     "summary, start, end, description")
+            st, body = http("PATCH",
+                            f"https://www.googleapis.com/calendar/v3/calendars/primary/events/{eid}",
+                            h, patch)
+            body = self.ok(st, body, "Calendar")
+            return {"aggiornato": True, "id": (body or {}).get("id"),
+                    "link": (body or {}).get("htmlLink")}
+        if action == "calendar_delete":
+            eid = self.check(args["event_id"], _ID, "event_id")
+            st, body = http("DELETE",
+                            f"https://www.googleapis.com/calendar/v3/calendars/primary/events/{eid}",
+                            h, None)
+            self.ok(st, body, "Calendar")
+            return {"eliminato": True, "id": eid}
+        if action == "docs_create":
+            title = str(args["title"])[:300]
+            st, body = http("POST", "https://docs.googleapis.com/v1/documents",
+                            h, {"title": title})
+            body = self.ok(st, body, "Docs")
+            doc_id = (body or {}).get("documentId", "")
+            if not doc_id:
+                raise ConnectorError("Docs: documento creato ma id mancante nella risposta")
+            text = str(args["text"])[:50000]
+            st, body = http("POST",
+                            f"https://docs.googleapis.com/v1/documents/{doc_id}:batchUpdate",
+                            h, {"requests": [{"insertText": {"location": {"index": 1},
+                                                            "text": text}}]})
+            self.ok(st, body, "Docs")
+            return {"creato": True, "id": doc_id,
+                    "link": f"https://docs.google.com/document/d/{doc_id}/edit"}
         if action == "drive_search":
             term = str(args["query"]).replace("\\", " ").replace("'", " ")[:100]
             query = f"name contains '{term}' and trashed=false"
@@ -170,6 +233,21 @@ class Google(Connector):
             st, body = http("POST", "https://tasks.googleapis.com/tasks/v1/lists/@default/tasks", h, task)
             body = self.ok(st, body, "Tasks")
             return {"creato": True, "id": (body or {}).get("id")}
+        if action == "tasks_complete":
+            tid = self.check(args["task_id"], _ID, "task_id")
+            st, body = http("PATCH",
+                            f"https://tasks.googleapis.com/tasks/v1/lists/@default/tasks/{tid}",
+                            h, {"status": "completed"})
+            body = self.ok(st, body, "Tasks")
+            return {"completata": True, "id": (body or {}).get("id") or tid}
+        if action == "classroom_announcements":
+            course = self.check(args["course_id"], r"[A-Za-z0-9_-]{1,40}", "course_id")
+            body = self._get(http, tok,
+                             f"https://classroom.googleapis.com/v1/courses/{course}/announcements"
+                             f"?pageSize={self.limit(args)}", "Classroom")
+            return [{"id": an.get("id"), "testo": str(an.get("text") or "")[:500],
+                     "data": an.get("creationTime"), "link": an.get("alternateLink")}
+                    for an in (body or {}).get("announcements", [])]
         if action == "classroom_courses":
             body = self._get(http, tok,
                              "https://classroom.googleapis.com/v1/courses?courseStates=ACTIVE",
