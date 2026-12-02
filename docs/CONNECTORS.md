@@ -9,7 +9,7 @@ conferma**, anche in modalita' yolo. Solo piani gratuiti: nessun servizio a paga
 
 | Servizio | Variabile nel `.env` | Lettura | Scrittura (con conferma) |
 | --- | --- | --- | --- |
-| GitHub | `ATLAS_GITHUB_TOKEN` (token personale) | issue e PR aperte di un repo | commento su issue/PR, aprire una issue |
+| GitHub | `ATLAS_GITHUB_TOKEN` (token personale) | issue e PR aperte | commentare, aprire, chiudere ed etichettare issue |
 | Home Assistant | `ATLAS_HOMEASSISTANT_TOKEN` (token a lunga durata) e `ATLAS_HOMEASSISTANT_URL` (default `http://homeassistant.local:8123`) | stati delle entita' | chiamata di un servizio (es. `light.turn_on`) |
 | Slack | `ATLAS_SLACK_TOKEN` (bot token) | canali, ultimi messaggi, risposte di una discussione | pubblicare un messaggio, rispondere in una discussione |
 | Notion | `ATLAS_NOTION_TOKEN` (integrazione interna) | ricerca nelle pagine condivise con l'integrazione | commento su una pagina |
