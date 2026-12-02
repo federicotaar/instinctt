@@ -24,6 +24,11 @@ class GitHub(Connector):
                           params={"repo": "owner/nome", "number": "numero",
                                   "body": "testo"},
                           required=("repo", "number", "body")),
+        "create_issue": Action("create_issue", "Apre una issue in un repo",
+                               write=True,
+                               params={"repo": "owner/nome", "title": "titolo",
+                                       "body": "testo (facoltativo)"},
+                               required=("repo", "title")),
     }
 
     def _run(self, action, args, token, http, env):
@@ -41,6 +46,13 @@ class GitHub(Connector):
                      "autore": (i.get("user") or {}).get("login"),
                      "url": i.get("html_url")}
                     for i in items if action == "list_pulls" or "pull_request" not in i]
+        if action == "create_issue":
+            issue = {"title": str(args["title"])[:250]}
+            if args.get("body"):
+                issue["body"] = str(args["body"])[:60000]
+            st, body = http("POST", f"{base}/issues", h, issue)
+            res = self.ok(st, body, "GitHub issue")
+            return {"numero": res.get("number"), "url": res.get("html_url")}
         number = self.check(args["number"], r"\d{1,9}", "numero")
         st, body = http("POST", f"{base}/issues/{number}/comments", h,
                         {"body": str(args["body"])})
