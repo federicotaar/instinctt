@@ -13,8 +13,10 @@ permette l'invio: per sola lettura usa `gmail.readonly` (bozze e invii fallirann
 from __future__ import annotations
 
 import base64
+import json
 import re
 import urllib.parse
+import uuid
 from datetime import datetime, timezone
 from email.message import EmailMessage
 
@@ -50,6 +52,11 @@ class Google(Connector):
         "drive_search": Action("drive_search", "Cerca file su Drive per nome",
                                params={"query": "testo nel nome", "limit": "max risultati"},
                                required=("query",)),
+        "drive_upload": Action(
+            "drive_upload", "Carica un file di testo su Drive (note, codice, appunti)", write=True,
+            params={"name": "nome del file", "content": "contenuto",
+                    "mime": "tipo, es. text/markdown (facoltativo, default text/plain)"},
+            required=("name", "content")),
         "docs_create": Action(
             "docs_create", "Crea un Google Doc con un testo (riassunti, appunti...)", write=True,
             params={"title": "titolo del documento", "text": "contenuto"},
@@ -68,6 +75,10 @@ class Google(Connector):
                                  params={"task_id": "id dell'attivita'"}, required=("task_id",)),
         "classroom_announcements": Action(
             "classroom_announcements", "Annunci di un corso Classroom",
+            params={"course_id": "id corso", "limit": "max risultati"},
+            required=("course_id",)),
+        "classroom_materials": Action(
+            "classroom_materials", "Materiali di un corso Classroom",
             params={"course_id": "id corso", "limit": "max risultati"},
             required=("course_id",)),
         "classroom_courses": Action("classroom_courses", "Corsi di Classroom attivi"),
@@ -203,6 +214,27 @@ class Google(Connector):
                              f"&fields=files(id,name,mimeType,modifiedTime)&q={q(query)}", "Drive")
             return [{"id": f.get("id"), "nome": f.get("name"), "tipo": f.get("mimeType"),
                      "modificato": f.get("modifiedTime")} for f in (body or {}).get("files", [])]
+        if action == "drive_upload":
+            name = str(args["name"]).replace("\\", " ").replace("/", " ").strip()[:200]
+            if not name:
+                raise ConnectorError("name non valido")
+            mime = self.check(str(args.get("mime") or "text/plain"),
+                              r"[A-Za-z0-9.+-]{1,50}/[A-Za-z0-9.+-]{1,50}", "mime")
+            content = str(args["content"])[:200_000].encode("utf-8")
+            boundary = "atlas-" + uuid.uuid4().hex
+            meta = json.dumps({"name": name, "mimeType": mime}).encode()
+            bb = boundary.encode()
+            payload = (b"--" + bb + b"\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n"
+                       + meta + b"\r\n--" + bb + b"\r\nContent-Type: " + mime.encode()
+                       + b"\r\n\r\n" + content + b"\r\n--" + bb + b"--\r\n")
+            hdrs = dict(h)
+            hdrs["Content-Type"] = f'multipart/related; boundary="{boundary}"'
+            st, body = http("POST", "https://www.googleapis.com/upload/drive/v3/files"
+                                    "?uploadType=multipart&fields=id,name,webViewLink",
+                            hdrs, payload)
+            body = self.ok(st, body, "Drive")
+            return {"caricato": True, "id": (body or {}).get("id"),
+                    "nome": (body or {}).get("name"), "link": (body or {}).get("webViewLink")}
         if action == "docs_read":
             doc = self.check(args["doc_id"], _ID, "doc_id")
             body = self._get(http, tok, f"https://docs.googleapis.com/v1/documents/{doc}", "Docs")
@@ -248,6 +280,14 @@ class Google(Connector):
             return [{"id": an.get("id"), "testo": str(an.get("text") or "")[:500],
                      "data": an.get("creationTime"), "link": an.get("alternateLink")}
                     for an in (body or {}).get("announcements", [])]
+        if action == "classroom_materials":
+            course = self.check(args["course_id"], r"[A-Za-z0-9_-]{1,40}", "course_id")
+            body = self._get(http, tok,
+                             f"https://classroom.googleapis.com/v1/courses/{course}"
+                             f"/courseWorkMaterials?pageSize={self.limit(args)}", "Classroom")
+            return [{"id": m.get("id"), "titolo": m.get("title"),
+                     "stato": m.get("state"), "link": m.get("alternateLink")}
+                    for m in (body or {}).get("courseWorkMaterial", [])]
         if action == "classroom_courses":
             body = self._get(http, tok,
                              "https://classroom.googleapis.com/v1/courses?courseStates=ACTIVE",
