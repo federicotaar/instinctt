@@ -27,7 +27,9 @@ def urllib_transport(method: str, url: str, headers: Mapping[str, str],
     """Trasporto reale: JSON in, JSON out, byte e tempo limitati, nessun proxy
     ereditato dall'ambiente. Restituisce (status, corpo decodificato)."""
     hdrs = dict(headers)
-    if isinstance(body, str):          # corpo gia' codificato (form), es. token OAuth
+    if isinstance(body, bytes):        # corpo gia' codificato (es. multipart Drive):
+        data = body                    # il chiamante imposta Content-Type
+    elif isinstance(body, str):        # corpo gia' codificato (form), es. token OAuth
         data = body.encode()
         hdrs.setdefault("Content-Type", "application/x-www-form-urlencoded")
     else:
