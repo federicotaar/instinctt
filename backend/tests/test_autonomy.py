@@ -110,6 +110,8 @@ def test_write_allowed_without_confirm(ws):
     assert not a.write_allowed_without_confirm("google", "calendar_delete")
     assert not a.write_allowed_without_confirm("google", "calendar_update")
     assert not a.write_allowed_without_confirm("github", "create_issue")
+    assert not a.write_allowed_without_confirm("github", "close_issue")
+    assert not a.write_allowed_without_confirm("github", "label_issue")
     # riproduzione e caricamenti additivi autonomi; il volume resta con conferma
     assert a.write_allowed_without_confirm("spotify", "play")
     assert a.write_allowed_without_confirm("spotify", "next_track")
